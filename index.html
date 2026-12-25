@@ -1,0 +1,3374 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>부루마블: 로열 월드 투어 — 그랜드 40 마스터 에디션</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    :root {
+      --bg-0: #060b16;
+      --bg-1: #0e1930;
+      --card: rgba(16, 27, 48, 0.96);
+      --card-solid: #101c34;
+      --card-border: rgba(255, 255, 255, 0.14);
+      --border-gold: rgba(246, 196, 69, 0.58);
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --gold: #f6c445;
+      --cyan: #38bdf8;
+      --ok: #22c55e;
+      --danger: #ef4444;
+      --shadow: 0 18px 42px rgba(0, 0, 0, 0.55);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: radial-gradient(circle at 20% 0%, #172b52 0%, var(--bg-0) 68%);
+      color: var(--text);
+      font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans KR", sans-serif;
+      min-height: 100dvh;
+      overflow-x: hidden;
+    }
+
+    button {
+      font: inherit;
+      color: inherit;
+      border: 0;
+      cursor: pointer;
+      background: none;
+      touch-action: manipulation;
+    }
+
+    button:disabled {
+      opacity: 0.42;
+      cursor: not-allowed;
+      filter: grayscale(0.55);
+    }
+
+    /* ================= FX OVERLAYS (STRICTLY NON-BLOCKING) ================= */
+    #fxCanvas {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      pointer-events: none !important;
+      z-index: 95;
+    }
+
+    .floating-fx-layer {
+      position: absolute;
+      inset: 0;
+      pointer-events: none !important;
+      overflow: visible;
+      z-index: 45;
+    }
+
+    .float-popup {
+      position: absolute;
+      transform: translate(-50%, -50%);
+      padding: 4px 11px;
+      border-radius: 999px;
+      font-size: clamp(11px, 2.8vw, 15px);
+      font-weight: 900;
+      white-space: nowrap;
+      pointer-events: none !important;
+      text-shadow: 0 2px 6px rgba(0, 0, 0, 0.85);
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45);
+      animation: floatPopupRise 1.5s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    .float-popup.gold   { background: linear-gradient(135deg, #fef08a, #f59e0b); color: #1c1201; border: 1.5px solid #fff; }
+    .float-popup.ok     { background: linear-gradient(135deg, #4ade80, #16a34a); color: #052e16; border: 1.5px solid #dcfce7; }
+    .float-popup.danger { background: linear-gradient(135deg, #fb7185, #dc2626); color: #fff;    border: 1.5px solid #fecdd3; }
+    .float-popup.cyan   { background: linear-gradient(135deg, #7dd3fc, #0284c7); color: #fff;    border: 1.5px solid #e0f2fe; }
+
+    @keyframes floatPopupRise {
+      0%   { opacity: 0; transform: translate(-50%, 6px) scale(0.65); }
+      18%  { opacity: 1; transform: translate(-50%, -14px) scale(1.12); }
+      35%  { opacity: 1; transform: translate(-50%, -22px) scale(1); }
+      100% { opacity: 0; transform: translate(-50%, -64px) scale(0.95); }
+    }
+
+    .shockwave-ring {
+      position: absolute;
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      border: 3px solid #fde047;
+      transform: translate(-50%, -50%) scale(0.25);
+      pointer-events: none !important;
+      box-shadow: 0 0 18px rgba(250, 204, 21, 0.85);
+      animation: shockwaveExpand 0.68s ease-out forwards;
+    }
+
+    .shockwave-ring.cyan { border-color: #38bdf8; box-shadow: 0 0 18px rgba(56, 189, 248, 0.85); }
+
+    @keyframes shockwaveExpand {
+      0%   { opacity: 1; transform: translate(-50%, -50%) scale(0.25); }
+      100% { opacity: 0; transform: translate(-50%, -50%) scale(2.15); }
+    }
+
+    .airplane-fx {
+      position: absolute;
+      font-size: clamp(24px, 5.2vw, 34px);
+      pointer-events: none !important;
+      z-index: 50;
+      filter: drop-shadow(0 6px 14px rgba(56, 189, 248, 0.9));
+      transform: translate(-50%, -50%);
+      transition: left 0.65s cubic-bezier(0.22, 1, 0.36, 1), top 0.65s cubic-bezier(0.22, 1, 0.36, 1), transform 0.65s ease;
+    }
+
+    .board-frame.shake-hit {
+      animation: boardShakeHit 0.42s ease-in-out;
+    }
+
+    @keyframes boardShakeHit {
+      0%, 100% { transform: translateX(0); }
+      20% { transform: translateX(-6px) rotate(-0.4deg); }
+      40% { transform: translateX(6px) rotate(0.4deg); }
+      60% { transform: translateX(-4px); }
+      80% { transform: translateX(4px); }
+    }
+
+    .tile.build-pop {
+      animation: buildPopBounce 0.48s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    @keyframes buildPopBounce {
+      0%   { transform: scale(1); }
+      45%  { transform: scale(1.13); }
+      100% { transform: scale(1); }
+    }
+
+    /* ================= MAIN LAUNCH SCREEN ================= */
+    #mainScreen {
+      position: relative;
+      min-height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 18px 16px 26px;
+      overflow: hidden;
+      background: linear-gradient(180deg, #38bdf8 0%, #0ea5e9 34%, #0f172a 100%);
+      z-index: 1;
+    }
+
+    .scene-bg {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 0;
+      pointer-events: none !important;
+    }
+
+    .main-top {
+      position: relative;
+      z-index: 10;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .badge-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 7px 12px;
+      border-radius: 999px;
+      background: rgba(15, 23, 42, 0.86);
+      border: 1.5px solid rgba(253, 224, 71, 0.72);
+      backdrop-filter: blur(10px);
+      font-size: 12px;
+      font-weight: 800;
+      color: #fde047;
+      box-shadow: 0 6px 16px rgba(0, 0, 0, 0.28);
+      white-space: nowrap;
+    }
+
+    .main-hero {
+      position: relative;
+      z-index: 10;
+      margin-top: 8px;
+      text-align: center;
+      pointer-events: none;
+    }
+
+    .main-hero h1 {
+      margin: 0;
+      font-size: clamp(26px, 6.5vw, 44px);
+      font-weight: 900;
+      letter-spacing: -0.02em;
+      color: #fff;
+      text-shadow: 0 4px 0 #b45309, 0 10px 24px rgba(0, 0, 0, 0.55);
+    }
+
+    .main-hero p {
+      margin: 6px 0 0;
+      display: inline-block;
+      padding: 5px 14px;
+      border-radius: 999px;
+      background: rgba(15, 23, 42, 0.74);
+      color: #fef08a;
+      font-size: 12.5px;
+      font-weight: 700;
+      backdrop-filter: blur(6px);
+    }
+
+    .main-menu-panel {
+      position: relative;
+      z-index: 10;
+      width: min(500px, 100%);
+      margin: auto auto 0;
+      background: rgba(11, 20, 38, 0.92);
+      border: 2px solid rgba(253, 224, 71, 0.62);
+      border-radius: 24px;
+      padding: 16px;
+      backdrop-filter: blur(14px);
+      box-shadow: var(--shadow);
+      display: grid;
+      gap: 10px;
+    }
+
+    .btn-primary-gold {
+      width: 100%;
+      padding: 15px 18px;
+      border-radius: 16px;
+      font-size: 17px;
+      font-weight: 900;
+      color: #1c1201;
+      background: linear-gradient(180deg, #fef08a 0%, #f59e0b 65%, #d97706 100%);
+      box-shadow: 0 5px 0 #92400e, 0 12px 24px rgba(245, 158, 11, 0.35);
+    }
+
+    .btn-primary-gold:active { transform: translateY(2px); box-shadow: 0 3px 0 #92400e; }
+
+    .btn-continue-blue {
+      width: 100%;
+      padding: 13px 16px;
+      border-radius: 14px;
+      font-size: 15px;
+      font-weight: 800;
+      color: #fff;
+      background: linear-gradient(180deg, #38bdf8 0%, #0284c7 100%);
+      box-shadow: 0 4px 0 #075985;
+    }
+
+    .btn-continue-blue:active:not(:disabled) { transform: translateY(2px); }
+
+    .menu-grid-2 {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+    }
+
+    .btn-color {
+      padding: 12px 10px;
+      border-radius: 14px;
+      font-weight: 800;
+      font-size: 13.5px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25);
+    }
+
+    .btn-color.c-purple { background: linear-gradient(135deg, #6366f1, #4f46e5); }
+    .btn-color.c-amber  { background: linear-gradient(135deg, #f59e0b, #d97706); color: #1c1201; }
+    .btn-color.c-pink   { background: linear-gradient(135deg, #ec4899, #be185d); }
+    .btn-color.c-teal   { background: linear-gradient(135deg, #14b8a6, #0f766e); }
+
+    .continue-meta {
+      font-size: 11.5px;
+      color: #cbd5e1;
+      text-align: center;
+      margin-top: -4px;
+    }
+
+    /* ================= GAME SCREEN & TOPBAR ================= */
+    #gameScreen {
+      display: none;
+      width: 100%;
+      margin: 0;
+      padding: 0 0 56px;
+      background: radial-gradient(circle at 50% 10%, #15294c 0%, var(--bg-0) 72%);
+      min-height: 100dvh;
+    }
+
+    .topbar {
+      height: 44px;
+      display: flex;
+      flex-wrap: nowrap;
+      align-items: center;
+      gap: 5px;
+      padding: 4px 8px;
+      background: rgba(9, 16, 32, 0.96);
+      border-bottom: 1px solid rgba(246, 196, 69, 0.38);
+      overflow-x: auto;
+      white-space: nowrap;
+      scrollbar-width: none;
+      position: sticky;
+      top: 0;
+      z-index: 25;
+    }
+
+    .topbar::-webkit-scrollbar { display: none; }
+    .topbar > * { flex-shrink: 0; }
+
+    .chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 4px 9px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.09);
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      font-size: 11px;
+      font-weight: 800;
+    }
+
+    .chip.gold   { color: var(--gold); border-color: var(--border-gold); background: rgba(246, 196, 69, 0.15); }
+    .chip.ok     { color: #86efac; border-color: rgba(34, 197, 94, 0.45); background: rgba(34, 197, 94, 0.14); }
+    .chip.danger { color: #fca5a5; border-color: rgba(239, 68, 68, 0.45); background: rgba(239, 68, 68, 0.14); }
+
+    .btn-mini {
+      padding: 6px 9px;
+      border-radius: 9px;
+      background: rgba(255, 255, 255, 0.09);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      font-size: 11.5px;
+      font-weight: 800;
+      white-space: nowrap;
+    }
+
+    .btn-mini.active { background: rgba(246, 196, 69, 0.24); border-color: var(--gold); color: var(--gold); }
+    .btn-mini.danger { background: rgba(239, 68, 68, 0.2); border-color: rgba(239, 68, 68, 0.5); color: #fecaca; }
+
+    /* ================= FULL-VIEWPORT 11x11 BOARD ================= */
+    .board-viewport {
+      width: 100%;
+      height: calc(100dvh - 46px);
+      min-height: 520px;
+      padding: 6px 4px;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+    }
+
+    .board-frame {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      margin: 0 auto;
+      padding: 4px;
+      border-radius: 14px;
+      background: linear-gradient(145deg, #1f3460, #091021);
+      border: 2px solid var(--border-gold);
+      box-shadow: var(--shadow);
+      display: grid;
+      grid-template-columns: 1.28fr repeat(9, 1fr) 1.28fr;
+      grid-template-rows: 1.28fr repeat(9, 1fr) 1.28fr;
+      gap: 2px;
+      overflow: visible;
+    }
+
+    .board-frame.world-travel-active {
+      border-color: #fef08a;
+      animation: boardSparkleFrame 1.1s ease-in-out infinite alternate;
+    }
+
+    @keyframes boardSparkleFrame {
+      0%   { box-shadow: 0 0 18px rgba(254, 240, 138, 0.55), 0 0 38px rgba(56, 189, 248, 0.45), var(--shadow); }
+      100% { box-shadow: 0 0 28px rgba(250, 204, 21, 0.95), 0 0 58px rgba(244, 114, 182, 0.65), var(--shadow); }
+    }
+
+    .board-frame.world-travel-active::before {
+      content: "✨ 세계여행 목적지를 선택하세요! ✨";
+      position: absolute;
+      top: -14px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 30;
+      padding: 3px 12px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 900;
+      color: #1c1201;
+      background: linear-gradient(90deg, #fef08a, #38bdf8, #fde047);
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.45);
+      white-space: nowrap;
+      pointer-events: none;
+    }
+
+    @media (min-width: 900px) {
+      .board-frame {
+        width: min(100%, calc((100dvh - 58px) * 1.06));
+        height: 100%;
+        padding: 6px;
+        gap: 3px;
+        border-radius: 18px;
+      }
+    }
+
+    .tile {
+      position: relative;
+      min-width: 0;
+      min-height: 0;
+      overflow: visible;
+      padding: 1px;
+      border-radius: 6px;
+      background: #101d35;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      align-items: center;
+      text-align: center;
+      transition: transform 0.12s ease, box-shadow 0.12s ease;
+    }
+
+    .tile-inner-clip {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      border-radius: 5px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    /* Regional Landmark SVG Background Layer */
+    .tile-bg-art {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none !important;
+      z-index: 0;
+      opacity: 0.36;
+    }
+
+    .tile-bg-art svg {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    .tile-vignette {
+      position: absolute;
+      inset: 0;
+      pointer-events: none !important;
+      z-index: 1;
+      background: linear-gradient(180deg, rgba(6, 12, 26, 0.56) 0%, rgba(6, 12, 26, 0.12) 48%, rgba(6, 12, 26, 0.72) 100%);
+    }
+
+    .tile-band, .tile-name, .tile-lv, .tile-price, .tile-owner-tag {
+      position: relative;
+      z-index: 2;
+    }
+
+    .tile.corner { background: linear-gradient(160deg, #273e6b, #121f38); border-color: rgba(246, 196, 69, 0.62); }
+    .tile.owned { box-shadow: inset 0 0 0 1px var(--owner-color, rgba(246, 196, 69, 0.5)); }
+    .tile.selected { outline: 2px solid var(--cyan); z-index: 4; }
+    .tile.current-pos { animation: pulseBorder 1.05s infinite alternate; z-index: 6; }
+    .tile.human-here { z-index: 12; }
+
+    .tile.fly-target {
+      outline: 2px solid #fef08a;
+      z-index: 9;
+      cursor: pointer;
+      animation: tileTwinkle 0.85s ease-in-out infinite alternate;
+    }
+
+    @keyframes tileTwinkle {
+      0%   { box-shadow: 0 0 6px rgba(254, 240, 138, 0.75), inset 0 0 10px rgba(56, 189, 248, 0.55); transform: scale(1); }
+      100% { box-shadow: 0 0 16px rgba(250, 204, 21, 1), inset 0 0 16px rgba(254, 240, 138, 0.9); transform: scale(1.04); }
+    }
+
+    .tile.fly-target::after {
+      content: "✦";
+      position: absolute;
+      top: -6px;
+      right: -3px;
+      font-size: 11px;
+      color: #fef08a;
+      text-shadow: 0 0 6px #f59e0b;
+      pointer-events: none;
+      animation: sparkleSpin 1.1s linear infinite;
+    }
+
+    @keyframes sparkleSpin {
+      0%   { transform: rotate(0deg) scale(0.9); }
+      50%  { transform: rotate(90deg) scale(1.25); }
+      100% { transform: rotate(180deg) scale(0.9); }
+    }
+
+    @keyframes pulseBorder {
+      0%   { box-shadow: 0 0 0 1.5px #f6c445, 0 0 8px rgba(246, 196, 69, 0.6); }
+      100% { box-shadow: 0 0 0 2.5px #fff3b0, 0 0 18px rgba(255, 243, 176, 0.95); }
+    }
+
+    .here-marker {
+      position: absolute;
+      top: -17px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 22;
+      pointer-events: none !important;
+      display: inline-flex;
+      flex-direction: column;
+      align-items: center;
+      animation: hereFloat 0.95s ease-in-out infinite alternate;
+    }
+
+    .here-bubble {
+      padding: 1px 5px;
+      border-radius: 999px;
+      background: linear-gradient(135deg, #fde047, #f97316);
+      color: #1c1201;
+      border: 1.5px solid #fff;
+      font-size: clamp(7px, 1.55vw, 9.5px);
+      font-weight: 900;
+      line-height: 1.15;
+      white-space: nowrap;
+      box-shadow: 0 3px 10px rgba(0, 0, 0, 0.65), 0 0 10px rgba(253, 224, 71, 0.9);
+    }
+
+    .here-arrow {
+      width: 0;
+      height: 0;
+      margin-top: -1px;
+      border-left: 4.5px solid transparent;
+      border-right: 4.5px solid transparent;
+      border-top: 5px solid #fff;
+    }
+
+    @keyframes hereFloat {
+      0%   { transform: translateX(-50%) translateY(0px) scale(1); }
+      100% { transform: translateX(-50%) translateY(-4px) scale(1.06); }
+    }
+
+    .tile-band { height: 4px; width: 100%; border-radius: 2px; flex-shrink: 0; }
+    .tile-name {
+      font-size: clamp(6.6px, 1.85vw, 10.6px);
+      font-weight: 900;
+      line-height: 1.05;
+      letter-spacing: -0.05em;
+      white-space: nowrap;
+      max-width: 100%;
+      overflow: hidden;
+      color: #ffffff;
+      text-shadow: 0 1px 3px rgba(0, 0, 0, 0.98), 0 0 6px rgba(0, 0, 0, 0.85);
+    }
+    .tile-lv {
+      font-size: clamp(5.5px, 1.3vw, 8.6px);
+      line-height: 1;
+      color: #fde047;
+      white-space: nowrap;
+      min-height: 7px;
+      text-shadow: 0 1px 2px #000;
+    }
+    .tile-price {
+      font-size: clamp(5.6px, 1.38vw, 8.6px);
+      font-weight: 800;
+      line-height: 1;
+      color: #e2e8f0;
+      white-space: nowrap;
+      text-shadow: 0 1px 3px #000;
+    }
+
+    .tile-owner-tag {
+      width: 100%;
+      margin-top: auto;
+      padding: 1px 2px;
+      border-radius: 3px;
+      font-size: clamp(5.4px, 1.28vw, 8.2px);
+      font-weight: 900;
+      line-height: 1.05;
+      letter-spacing: -0.04em;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      color: #fff;
+      text-shadow: 0 1px 1px rgba(0, 0, 0, 0.85);
+      border-top: 1px solid rgba(255, 255, 255, 0.35);
+      z-index: 3;
+    }
+
+    .tile-owner-tag.is-human { outline: 1px solid #fde047; }
+
+    .tokens-layer {
+      position: absolute;
+      inset: 0;
+      pointer-events: none !important;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: center;
+      padding-bottom: 8px;
+      z-index: 8;
+    }
+
+    .token-wrap {
+      width: clamp(14px, 3.8vw, 25px);
+      height: clamp(16px, 4.2vw, 27px);
+      display: grid;
+      place-items: center;
+      filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.9));
+      transition: transform 0.16s ease;
+    }
+
+    .token-wrap.active-piece { filter: drop-shadow(0 0 6px rgba(250, 204, 21, 0.98)); }
+    .token-wrap.hop { transform: translateY(-9px) scale(1.18); }
+
+    /* Landmark Preview Frame */
+    .landmark-preview-frame {
+      width: 100%;
+      height: 88px;
+      border-radius: 12px;
+      overflow: hidden;
+      border: 1.5px solid rgba(246, 196, 69, 0.45);
+      background: #0b1426;
+      margin-bottom: 8px;
+      position: relative;
+    }
+
+    .landmark-preview-frame svg { width: 100%; height: 100%; display: block; }
+
+    /* ================= CENTER HUB ================= */
+    .center-hub {
+      grid-column: 2 / 11;
+      grid-row: 2 / 11;
+      border-radius: 12px;
+      background:
+        radial-gradient(circle at 50% 45%, rgba(246, 196, 69, 0.11) 0%, transparent 58%),
+        radial-gradient(circle at 50% 30%, rgba(35, 62, 108, 0.94), rgba(8, 15, 29, 0.97));
+      border: 1px solid rgba(246, 196, 69, 0.28);
+      padding: clamp(6px, 2vw, 16px);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: clamp(5px, 1.4vw, 12px);
+      text-align: center;
+      overflow: hidden;
+      position: relative;
+    }
+
+    .hub-title { font-size: clamp(14px, 4vw, 22px); font-weight: 900; color: #fde047; text-shadow: 0 2px 10px rgba(246, 196, 69, 0.4); }
+    .hub-subtitle { font-size: clamp(9.5px, 2.3vw, 12px); color: #94a3b8; margin-top: 2px; font-weight: 700; }
+    .hub-status-row { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px; z-index: 1; }
+    .dice-row { display: flex; gap: clamp(8px, 2.2vw, 16px); align-items: center; justify-content: center; z-index: 1; }
+
+    .die-box {
+      width: clamp(42px, 11vw, 64px);
+      height: clamp(42px, 11vw, 64px);
+      border-radius: 12px;
+      background: linear-gradient(145deg, #ffffff, #dbe4f3);
+      display: grid;
+      place-items: center;
+      box-shadow: 0 5px 0 #94a3b8, 0 10px 18px rgba(0, 0, 0, 0.45);
+      transition: box-shadow 0.2s ease;
+    }
+
+    .die-box svg { width: 100%; height: 100%; }
+    .die-box.rolling { animation: dieTumble3D 0.2s infinite linear; }
+    .die-box.double-glow { box-shadow: 0 0 24px #facc15, 0 5px 0 #d97706; }
+
+    @keyframes dieTumble3D {
+      0%   { transform: perspective(220px) rotateX(0deg) rotateY(0deg) rotateZ(-12deg) scale(1.08); }
+      50%  { transform: perspective(220px) rotateX(180deg) rotateY(90deg) rotateZ(12deg) scale(0.94); }
+      100% { transform: perspective(220px) rotateX(360deg) rotateY(180deg) rotateZ(-12deg) scale(1.08); }
+    }
+
+    .roll-btn {
+      z-index: 1;
+      padding: clamp(9px, 2.4vw, 14px) clamp(16px, 4.5vw, 28px);
+      border-radius: 14px;
+      font-size: clamp(13px, 3.6vw, 18px);
+      font-weight: 900;
+      color: #1c1201;
+      background: linear-gradient(180deg, #fef08a 0%, #f59e0b 60%, #d97706 100%);
+      box-shadow: 0 5px 0 #7f4e00, 0 10px 20px rgba(246, 196, 69, 0.35);
+      white-space: nowrap;
+    }
+
+    .roll-btn:active:not(:disabled) { transform: translateY(2px); box-shadow: 0 3px 0 #7f4e00; }
+
+    .hub-msg {
+      z-index: 1;
+      width: 100%;
+      max-width: 380px;
+      padding: 6px 10px;
+      border-radius: 10px;
+      background: rgba(0, 0, 0, 0.34);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      font-size: clamp(10.5px, 2.6vw, 13px);
+      line-height: 1.3;
+      color: #e2e8f0;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+
+    .hub-scroll-btn {
+      z-index: 1;
+      padding: 7px 14px;
+      border-radius: 999px;
+      background: rgba(15, 23, 42, 0.88);
+      border: 1.5px solid rgba(56, 189, 248, 0.58);
+      color: #bae6fd;
+      font-size: clamp(10px, 2.5vw, 12.5px);
+      font-weight: 800;
+    }
+
+    /* ================= LOWER PANELS ================= */
+    #infoPanelsSection {
+      max-width: 980px;
+      margin: 10px auto 0;
+      padding: 0 8px;
+      display: grid;
+      gap: 10px;
+    }
+
+    .info-top-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 9px 12px;
+      border-radius: 14px;
+      background: var(--card);
+      border: 1px solid var(--card-border);
+    }
+
+    .speed-bar { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; }
+
+    .panel {
+      background: var(--card);
+      border: 1px solid var(--card-border);
+      border-radius: 18px;
+      padding: 13px;
+      min-width: 0;
+      max-width: 100%;
+      overflow-x: clip;
+    }
+
+    .panel h3 {
+      margin: 0 0 10px;
+      font-size: 14.5px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      min-width: 0;
+    }
+
+    .players-list {
+      display: grid;
+      gap: 8px;
+      min-width: 0;
+      width: 100%;
+    }
+
+    .p-row-card {
+      width: 100%;
+      max-width: 100%;
+      min-width: 0;
+      padding: 10px 11px;
+      border-radius: 15px;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1.5px solid rgba(255, 255, 255, 0.14);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      text-align: left;
+      overflow: hidden;
+    }
+
+    .p-row-card.selected { border-color: var(--gold); background: rgba(246, 196, 69, 0.12); }
+    .p-row-card.bankrupt { opacity: 0.45; }
+
+    .p-row-left {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+      flex: 1 1 auto;
+    }
+
+    .p-row-left > svg { flex-shrink: 0; }
+
+    .p-row-meta {
+      min-width: 0;
+      flex: 1 1 auto;
+    }
+
+    .p-row-badges {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      flex-wrap: wrap;
+      min-width: 0;
+    }
+
+    .p-row-name {
+      font-size: clamp(13px, 3.6vw, 15px);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      max-width: 100%;
+    }
+
+    .p-row-right {
+      text-align: right;
+      flex: 0 1 auto;
+      min-width: 64px;
+      max-width: 36%;
+      overflow: hidden;
+    }
+
+    .p-row-loc {
+      font-size: 11.5px;
+      color: var(--muted);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .holdings-inspector {
+      margin-top: 12px;
+      padding: 12px;
+      border-radius: 18px;
+      background: linear-gradient(180deg, rgba(16, 28, 54, 0.98), rgba(9, 16, 33, 0.98));
+      border: 1.5px solid rgba(246, 196, 69, 0.48);
+      display: grid;
+      gap: 10px;
+      min-width: 0;
+      max-width: 100%;
+      overflow-x: clip;
+    }
+
+    .holdings-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding-bottom: 8px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+      min-width: 0;
+    }
+
+    .holdings-head-info {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+      flex: 1 1 auto;
+    }
+
+    .holdings-head-info > svg { flex-shrink: 0; }
+    .holdings-head-text { min-width: 0; flex: 1 1 auto; }
+    .holdings-head-title {
+      font-size: clamp(14.5px, 4vw, 17px);
+      font-weight: 900;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .holdings-head-sub {
+      font-size: 11.5px;
+      color: var(--muted);
+      overflow-wrap: anywhere;
+    }
+
+    .btn-close-pill {
+      padding: 6px 10px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.09);
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      font-size: 11.5px;
+      font-weight: 800;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .prop-card-ref {
+      padding: 10px 11px;
+      border-radius: 14px;
+      background: rgba(255, 255, 255, 0.055);
+      border: 1px solid rgba(255, 255, 255, 0.13);
+      display: grid;
+      gap: 7px;
+      min-width: 0;
+      max-width: 100%;
+      overflow: hidden;
+    }
+
+    .prop-card-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      min-width: 0;
+    }
+
+    .prop-card-left {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      min-width: 0;
+      flex: 1 1 auto;
+    }
+
+    .prop-card-title {
+      font-size: 13.5px;
+      font-weight: 900;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .prop-card-sub {
+      font-size: 11px;
+      color: var(--muted);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .prop-card-price {
+      font-size: clamp(13.5px, 3.8vw, 16px);
+      font-weight: 900;
+      color: #fb7185;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .prop-card-actions {
+      display: flex;
+      flex-direction: row;
+      flex-wrap: nowrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 4px;
+      width: 100%;
+      min-width: 0;
+    }
+
+    .prop-card-actions > button {
+      flex: 1 1 0;
+      min-width: 0;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      text-align: center;
+      padding: 5px 4px;
+      border-radius: 999px;
+      font-size: clamp(9.5px, 2.55vw, 10.5px);
+      line-height: 1.2;
+      letter-spacing: -0.04em;
+    }
+
+    .btn-ref-upgrade { font-weight: 800; color: #fde047; background: rgba(246, 196, 69, 0.12); border: 1.5px solid rgba(246, 196, 69, 0.72); }
+    .btn-ref-sell    { font-weight: 900; color: #fff; background: linear-gradient(135deg, #f43f5e, #e11d48); }
+    .btn-ref-loc     { font-weight: 800; color: #bae6fd; background: rgba(56, 189, 248, 0.16); border: 1px solid rgba(56, 189, 248, 0.45); }
+
+    .history-list { max-height: 170px; overflow-y: auto; display: grid; gap: 4px; font-size: 12px; }
+    .history-item { padding: 6px 8px; border-radius: 8px; background: rgba(255, 255, 255, 0.05); display: flex; justify-content: space-between; gap: 8px; }
+    .log-box { max-height: 190px; overflow-y: auto; display: grid; gap: 4px; font-size: 12px; color: #cbd5e1; }
+    .log-line { padding: 5px 8px; border-radius: 8px; background: rgba(0, 0, 0, 0.25); }
+
+    /* ================= MODALS ================= */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 80;
+      background: rgba(3, 6, 14, 0.82);
+      backdrop-filter: blur(6px);
+      display: none;
+      pointer-events: none;
+      align-items: center;
+      justify-content: center;
+      padding: 12px;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+      pointer-events: auto;
+    }
+
+    @keyframes modalPopIn {
+      0%   { transform: scale(0.9) translateY(12px); opacity: 0; }
+      100% { transform: scale(1) translateY(0); opacity: 1; }
+    }
+
+    @keyframes modalShake {
+      0%, 100% { transform: translateX(0); }
+      25% { transform: translateX(-7px); }
+      75% { transform: translateX(7px); }
+    }
+
+    @keyframes particleFloat {
+      0%   { transform: translateY(0) scale(0.6); opacity: 0; }
+      25%  { opacity: 1; }
+      100% { transform: translateY(-90px) scale(1.15); opacity: 0; }
+    }
+
+    @keyframes cardFlipReveal {
+      0%   { transform: perspective(600px) rotateY(85deg) scale(0.75); opacity: 0; }
+      100% { transform: perspective(600px) rotateY(0deg) scale(1); opacity: 1; }
+    }
+
+    .modal-card {
+      position: relative;
+      width: min(740px, 100%);
+      max-height: 90dvh;
+      overflow-y: auto;
+      background: var(--card-solid);
+      border: 2px solid var(--border-gold);
+      border-radius: 22px;
+      padding: 16px;
+      box-shadow: var(--shadow);
+      animation: modalPopIn 0.2s ease-out;
+    }
+
+    .modal-card.theme-toll_gain { background: linear-gradient(160deg, #2d2204 0%, #101c34 55%); border-color: #facc15; }
+    .modal-card.theme-toll_pay  { background: linear-gradient(160deg, #351015 0%, #101c34 55%); border-color: #f87171; animation: modalPopIn 0.2s ease, modalShake 0.35s ease; }
+    .modal-card.theme-buy       { background: linear-gradient(160deg, #062c27 0%, #101c34 58%); border-color: #34d399; }
+    .modal-card.theme-upgrade   { background: linear-gradient(160deg, #1d1747 0%, #101c34 58%); border-color: #818cf8; }
+    .modal-card.theme-key       { background: linear-gradient(160deg, #301f06 0%, #101c34 58%); border-color: #fbbf24; }
+    .modal-card.theme-flight    { background: linear-gradient(160deg, #082e4f 0%, #101c34 58%); border-color: #38bdf8; }
+    .modal-card.theme-bankrupt  { background: linear-gradient(160deg, #270c33 0%, #090d1a 65%); border-color: #c084fc; animation: modalPopIn 0.2s ease, modalShake 0.4s ease; }
+    .modal-card.theme-victory   { background: linear-gradient(160deg, #3a2a03 0%, #1b1544 52%, #0c172c 100%); border-color: #fde047; }
+
+    .themed-particles {
+      position: absolute;
+      inset: 0;
+      pointer-events: none !important;
+      overflow: hidden;
+      border-radius: 20px;
+      z-index: 0;
+    }
+
+    .t-particle {
+      position: absolute;
+      bottom: 8%;
+      font-size: 20px;
+      animation: particleFloat 1.8s ease-out infinite;
+      opacity: 0;
+      pointer-events: none !important;
+    }
+
+    .modal-head, #modalBody, .modal-actions { position: relative; z-index: 1; }
+    .modal-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 12px; }
+    .modal-head h2 { margin: 0; font-size: 18px; }
+    .modal-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; justify-content: flex-end; }
+
+    .themed-hero { text-align: center; margin-bottom: 10px; }
+    .themed-badge {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 62px;
+      height: 62px;
+      border-radius: 18px;
+      font-size: 32px;
+      background: rgba(255, 255, 255, 0.12);
+      border: 2px solid rgba(255, 255, 255, 0.28);
+      margin-bottom: 6px;
+    }
+
+    .themed-badge.flip { animation: cardFlipReveal 0.5s ease-out; }
+    .themed-big-num { font-size: 25px; font-weight: 900; color: var(--gold); margin: 2px 0; }
+    .themed-big-num.danger { color: #f87171; }
+
+    .comic-quote-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin: 10px 0;
+      padding: 10px 12px;
+      border-radius: 14px;
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+    }
+
+    .comic-bubble { flex: 1; font-size: 13px; font-weight: 800; color: #fef08a; line-height: 1.4; text-align: left; }
+
+    .btn-action { padding: 10px 15px; border-radius: 12px; font-weight: 800; font-size: 13.5px; background: rgba(255, 255, 255, 0.12); }
+    .btn-action.gold { background: var(--gold); color: #1a1102; }
+    .btn-action.danger { background: var(--danger); color: #fff; }
+
+    .char-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 7px; }
+    .char-pick {
+      padding: 8px;
+      border-radius: 12px;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+      font-size: 11.5px;
+    }
+
+    .char-pick.selected { border-color: var(--gold); background: rgba(246, 196, 69, 0.18); }
+
+    .tabs { display: flex; gap: 6px; margin-bottom: 12px; flex-wrap: wrap; }
+    .tab-btn { padding: 7px 11px; border-radius: 10px; background: rgba(255, 255, 255, 0.08); font-size: 12.5px; font-weight: 800; }
+    .tab-btn.active { background: var(--gold); color: #1a1102; }
+
+    .stat-table { width: 100%; border-collapse: collapse; font-size: 12px; }
+    .stat-table th, .stat-table td { padding: 7px 5px; border-bottom: 1px solid rgba(255, 255, 255, 0.09); text-align: left; }
+    .stat-table th { color: var(--gold); font-weight: 800; }
+
+    .bar-track { height: 7px; border-radius: 999px; background: rgba(255, 255, 255, 0.11); overflow: hidden; margin-top: 4px; }
+    .bar-fill { height: 100%; background: linear-gradient(90deg, #38bdf8, #f6c445); }
+
+    .card-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(185px, 1fr)); gap: 8px; }
+    .gk-card { padding: 11px; border-radius: 12px; background: rgba(255, 255, 255, 0.05); border: 1px solid rgba(246, 196, 69, 0.25); font-size: 12px; }
+
+    .liq-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 9px 10px;
+      border-radius: 12px;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      margin-bottom: 6px;
+      font-size: 12.5px;
+    }
+
+    .sim-box {
+      padding: 12px;
+      border-radius: 14px;
+      background: rgba(56, 189, 248, 0.1);
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      display: grid;
+      gap: 8px;
+      font-size: 12.5px;
+    }
+
+    .sim-box select, .settings-select, .setup-input {
+      background: #0f172a;
+      color: #fff;
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      border-radius: 8px;
+      padding: 7px 9px;
+      font: inherit;
+    }
+
+    .toast {
+      position: fixed;
+      bottom: 18px;
+      left: 50%;
+      transform: translateX(-50%) translateY(20px);
+      z-index: 120;
+      padding: 10px 16px;
+      border-radius: 999px;
+      background: rgba(15, 23, 42, 0.96);
+      border: 1.5px solid var(--gold);
+      color: #fff;
+      font-size: 13px;
+      font-weight: 800;
+      opacity: 0;
+      transition: all 0.22s ease;
+      pointer-events: none !important;
+    }
+
+    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+  </style>
+</head>
+<body>
+  <!-- Global Confetti & Gold Coin Burst Canvas (pointer-events: none) -->
+  <canvas id="fxCanvas" aria-hidden="true"></canvas>
+
+  <!-- ================= MAIN LAUNCH SCREEN ================= -->
+  <section id="mainScreen">
+    <svg class="scene-bg" viewBox="0 0 800 1100" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+      <defs>
+        <linearGradient id="daySky" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="#38bdf8" />
+          <stop offset="48%" stop-color="#60a5fa" />
+          <stop offset="78%" stop-color="#1e3a8a" />
+          <stop offset="100%" stop-color="#0f172a" />
+        </linearGradient>
+        <linearGradient id="emeraldBoard" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stop-color="#34d399" />
+          <stop offset="100%" stop-color="#047857" />
+        </linearGradient>
+      </defs>
+      <rect width="800" height="1100" fill="url(#daySky)" />
+      <circle cx="680" cy="145" r="56" fill="#fef08a" opacity="0.92" />
+      <g fill="#ffffff" opacity="0.72">
+        <ellipse cx="150" cy="170" rx="64" ry="24" />
+        <ellipse cx="190" cy="162" rx="44" ry="22" />
+        <ellipse cx="520" cy="215" rx="58" ry="20" />
+        <ellipse cx="560" cy="208" rx="38" ry="18" />
+      </g>
+      <g transform="translate(115,250)">
+        <ellipse cx="32" cy="34" rx="28" ry="34" fill="#fb7185" stroke="#fff" stroke-width="2.5" />
+        <path d="M18 4 Q32 34 18 64 M46 4 Q32 34 46 64" stroke="#fde047" stroke-width="4" fill="none" />
+        <rect x="23" y="72" width="18" height="14" rx="3" fill="#b45309" />
+      </g>
+      <g transform="translate(565,280) rotate(-12)">
+        <path d="M0 18 L54 8 L72 18 L54 28 Z" fill="#ffffff" stroke="#0284c7" stroke-width="2" />
+        <path d="M22 14 L34 0 L42 14 Z M22 22 L34 36 L42 22 Z" fill="#38bdf8" />
+      </g>
+      <polygon points="70,565 400,400 730,565 400,730" fill="url(#emeraldBoard)" stroke="#fde047" stroke-width="8" />
+      <polygon points="145,565 400,438 655,565 400,692" fill="#065f46" stroke="rgba(255,255,255,0.45)" stroke-width="2.5" />
+      <g transform="translate(115,430)">
+        <ellipse cx="42" cy="145" rx="36" ry="10" fill="rgba(0,0,0,0.35)" />
+        <ellipse cx="28" cy="28" rx="10" ry="28" fill="#fff1f2" stroke="#f43f5e" stroke-width="2" />
+        <ellipse cx="56" cy="28" rx="10" ry="28" fill="#fff1f2" stroke="#f43f5e" stroke-width="2" />
+        <circle cx="42" cy="68" r="28" fill="#fff1f2" stroke="#f43f5e" stroke-width="2.5" />
+        <circle cx="33" cy="65" r="3.5" fill="#1e293b" />
+        <circle cx="51" cy="65" r="3.5" fill="#1e293b" />
+        <path d="M33 77 Q42 86 51 77" stroke="#e11d48" stroke-width="3" fill="none" stroke-linecap="round" />
+        <path d="M18 96 Q42 88 66 96 L72 138 L12 138 Z" fill="#fb7185" />
+        <rect x="-15" y="-34" width="118" height="32" rx="12" fill="#fff" stroke="#f43f5e" stroke-width="2.5" />
+        <text x="44" y="-13" text-anchor="middle" font-size="13" font-weight="900" fill="#be123c">2X 독점이다!</text>
+      </g>
+      <g transform="translate(570,425)">
+        <ellipse cx="42" cy="148" rx="38" ry="10" fill="rgba(0,0,0,0.35)" />
+        <circle cx="42" cy="68" r="34" fill="#f59e0b" />
+        <circle cx="42" cy="68" r="25" fill="#fef3c7" />
+        <polygon points="24,38 33,20 42,34 51,20 60,38" fill="#facc15" stroke="#92400e" stroke-width="2" />
+        <circle cx="33" cy="66" r="3.5" fill="#1e293b" />
+        <circle cx="51" cy="66" r="3.5" fill="#1e293b" />
+        <path d="M33 78 Q42 86 51 78" stroke="#92400e" stroke-width="3" fill="none" stroke-linecap="round" />
+        <path d="M16 98 Q42 90 68 98 L74 140 L10 140 Z" fill="#2563eb" />
+        <rect x="-20" y="-32" width="112" height="32" rx="12" fill="#fff" stroke="#2563eb" stroke-width="2.5" />
+        <text x="36" y="-11" text-anchor="middle" font-size="13" font-weight="900" fill="#1d4ed8">서울 내꺼!</text>
+      </g>
+    </svg>
+
+    <div class="main-top">
+      <div class="badge-pill">👑 GRAND 40 MASTER</div>
+      <div style="display:flex;gap:6px;">
+        <button type="button" class="badge-pill" data-action="cycle-bgm" id="mainBgmTrackPill">🎹 재즈 보사노바</button>
+        <button type="button" class="badge-pill" data-action="toggle-bgm" id="mainAudioPill">🎵 BGM ON</button>
+        <button type="button" class="badge-pill" data-action="toggle-sfx" id="mainSfxPill">🔊 SFX</button>
+      </div>
+    </div>
+
+    <div class="main-hero">
+      <h1>부루마블: 로열 월드 투어</h1>
+      <p>40칸 지역 랜드마크 보드 · 3종 폴리포닉 BGM · 황금열쇠 월급 &amp; 세계여행</p>
+    </div>
+
+    <div class="main-menu-panel">
+      <button type="button" class="btn-primary-gold" data-action="open-setup" id="btnMainNewGame">✨ 새 게임 시작</button>
+      <button type="button" class="btn-continue-blue" data-action="continue-game" id="continueGameBtn">▶️ 이어서하기</button>
+      <div class="continue-meta" id="continueMetaText">저장된 진행 데이터가 없습니다.</div>
+      <div class="menu-grid-2">
+        <button type="button" class="btn-color c-purple" data-action="open-settings">⚙️ 설정</button>
+        <button type="button" class="btn-color c-amber"  data-action="open-multiplier">📊 배율표</button>
+        <button type="button" class="btn-color c-pink"   data-action="open-goldenkey">🔑 황금열쇠 도감</button>
+        <button type="button" class="btn-color c-teal"   data-action="open-stats">🏆 통계</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= GAME SCREEN ================= -->
+  <section id="gameScreen">
+    <div class="topbar">
+      <button type="button" class="btn-mini" data-action="go-main">🏠 메인</button>
+      <span class="chip gold" id="turnChip">1라운드</span>
+      <span class="chip ok" id="cashChip">현금 300만</span>
+      <button type="button" class="btn-mini active" data-action="cycle-bgm" id="topBgmTrackBtn">🎹 재즈</button>
+      <button type="button" class="btn-mini active" data-action="toggle-bgm" id="bgmBtn">🎵 BGM</button>
+      <button type="button" class="btn-mini active" data-action="toggle-sfx" id="sfxBtn">🔊 SFX</button>
+      <button type="button" class="btn-mini" data-action="cycle-speed" id="topSpeedBtn">⚡ 1.5x</button>
+      <button type="button" class="btn-mini" data-action="save-game" id="saveBtn">💾 저장</button>
+      <button type="button" class="btn-mini" data-action="continue-game" id="topContinueBtn">📂 불러오기</button>
+      <button type="button" class="btn-mini" data-action="open-multiplier">📊 배율표</button>
+      <button type="button" class="btn-mini" data-action="open-goldenkey">🔑 열쇠</button>
+      <button type="button" class="btn-mini" data-action="open-stats">🏆 통계</button>
+      <button type="button" class="btn-mini" data-action="open-settings">⚙️ 설정</button>
+      <button type="button" class="btn-mini danger" data-action="open-exit">🚪 종료</button>
+    </div>
+
+    <div class="board-viewport" id="boardViewport">
+      <div class="board-frame" id="boardFrame">
+        <div class="floating-fx-layer" id="boardFxLayer" aria-hidden="true"></div>
+        <div class="center-hub" id="centerHub">
+          <div>
+            <div class="hub-title">👑 로열 월드 투어</div>
+            <div class="hub-subtitle">그랜드 40 · 40개 지역 랜드마크 · 10종 동물 체스말</div>
+          </div>
+          <div class="hub-status-row">
+            <span class="chip gold" id="hubTurnOwner">플레이어 차례</span>
+            <span class="chip" id="hubFund">복지기금 20만</span>
+            <span class="chip" id="hubDoubleChip">🎲 대기</span>
+          </div>
+          <div class="dice-row">
+            <div class="die-box" id="die1"></div>
+            <div class="die-box" id="die2"></div>
+          </div>
+          <button type="button" class="roll-btn" data-action="roll-dice" id="rollBtn">🎲 주사위 던지기</button>
+          <div class="hub-msg" id="hubMsg">주사위를 던져 40칸 세계여행을 시작하세요!</div>
+          <button type="button" class="hub-scroll-btn" data-action="scroll-info">👥 플레이어 현황 · 부지 관리 · 로그 보기 ▼</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="infoPanelsSection">
+      <div class="info-top-bar">
+        <div class="speed-bar" id="speedButtons"></div>
+        <button type="button" class="btn-mini active" data-action="scroll-top">▲ 게임판으로 올라가기</button>
+      </div>
+
+      <div class="panel" id="playersPanel">
+        <h3><span>👥 플레이어 현황</span><span class="chip" id="aliveCountChip">생존 0명</span></h3>
+        <div style="font-size:11.5px;color:var(--muted);margin:-4px 0 8px;">플레이어를 클릭하면 아래에 보유 부지 현황과 강화·매각 패널이 열립니다.</div>
+        <div class="players-list" id="playersGrid"></div>
+        <div class="holdings-inspector" id="holdingsInspector" style="display:none;"></div>
+      </div>
+
+      <div class="panel" id="selectedTilePanel">
+        <h3>
+          <span class="selected-tile-title">📍 선택한 칸 정보 · 수동 강화</span>
+          <div class="selected-tile-head-right">
+            <span class="chip" id="selectedTileBadge">-</span>
+            <button type="button" class="btn-mini active btn-return-board" data-action="scroll-top">▲ 게임판으로 돌아가기</button>
+          </div>
+        </h3>
+        <div class="landmark-preview-frame" id="selectedTileArt"></div>
+        <div id="selectedTileBody" style="font-size:13px;line-height:1.55;"></div>
+        <div id="selectedTileActions"></div>
+        <div style="margin-top:10px;font-weight:800;font-size:12px;color:var(--gold);">통행료 징수 이력</div>
+        <div class="history-list" id="tileTollHistory"></div>
+      </div>
+
+      <div class="panel">
+        <h3><span>📜 진행 로그</span><button type="button" class="btn-mini" data-action="clear-logs">지우기</button></h3>
+        <div class="log-box" id="logBox"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= UNIFIED THEMED MODAL ================= -->
+  <div class="modal-backdrop" id="modalBackdrop">
+    <div class="modal-card" id="modalCard">
+      <div class="themed-particles" id="modalParticles"></div>
+      <div class="modal-head">
+        <h2 id="modalTitle">알림</h2>
+        <button type="button" class="btn-mini" data-action="close-modal">✕</button>
+      </div>
+      <div id="modalBody"></div>
+      <div class="modal-actions" id="modalActions"></div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    (() => {
+      'use strict';
+
+      const STORAGE_KEY        = 'buromarble_grand40_save_v6';
+      const STATS_KEY          = 'buromarble_grand40_stats_v6';
+      const SETTINGS_KEY       = 'buromarble_grand40_settings_v6';
+      const ISLAND_BAILOUT_FEE = 10;
+
+      const SPEEDS = [
+        { mult: 0.5,  label: '0.5x',  factor: 2.0 },
+        { mult: 0.65, label: '0.65x', factor: 1.54 },
+        { mult: 1,    label: '1x',    factor: 1.0 },
+        { mult: 1.5,  label: '1.5x',  factor: 0.67 },
+        { mult: 2,    label: '2x',    factor: 0.5 }
+      ];
+
+      const LEVEL_NAMES = ['토지', '별장', '빌딩', '호텔', '랜드마크'];
+      const LEVEL_ICONS = ['', '🏠', '🏢', '🏨', '🏰'];
+      const LEVEL_MULTS = [1.0, 1.8, 3.4, 6.2, 11.5];
+      const RESORT_CHAIN_MULTS = [1, 2, 4, 8];
+
+      const CONTINENTS = {
+        eastasia:  { name: '동아시아',       color: '#ef4444' },
+        mideast:   { name: '중동·동남아',    color: '#f97316' },
+        northeur:  { name: '북유럽',         color: '#06b6d4' },
+        centeur:   { name: '서·중부유럽',    color: '#3b82f6' },
+        samerica:  { name: '남아메리카',     color: '#ec4899' },
+        oceania:   { name: '오세아니아·이베리아', color: '#14b8a6' },
+        westeuro:  { name: '영미·서유럽',    color: '#8b5cf6' },
+        capital:   { name: '로열 캐피탈',    color: '#eab308' },
+        resort:    { name: '특별휴양지',     color: '#0ea5e9' },
+        special:   { name: '특수',           color: '#64748b' }
+      };
+
+      // 10 3D-styled Animal SVG Chess Pieces
+      const ANIMAL_PIECES = [
+        { id: 'lion',    name: '사자',   icon: '🦁', piece: 'king',   color: '#f59e0b' },
+        { id: 'rabbit',  name: '토끼',   icon: '🐰', piece: 'queen',  color: '#fb7185' },
+        { id: 'fox',     name: '여우',   icon: '🦊', piece: 'bishop', color: '#f97316' },
+        { id: 'panda',   name: '판다',   icon: '🐼', piece: 'rook',   color: '#64748b' },
+        { id: 'penguin', name: '펭귄',   icon: '🐧', piece: 'bishop', color: '#0ea5e9' },
+        { id: 'tiger',   name: '호랑이', icon: '🐯', piece: 'knight', color: '#ea580c' },
+        { id: 'wolf',    name: '늑대',   icon: '🐺', piece: 'knight', color: '#6366f1' },
+        { id: 'koala',   name: '코알라', icon: '🐨', piece: 'rook',   color: '#14b8a6' },
+        { id: 'dragon',  name: '용',     icon: '🐉', piece: 'king',   color: '#10b981' },
+        { id: 'unicorn', name: '유니콘', icon: '🦄', piece: 'queen',  color: '#a855f7' }
+      ];
+
+      const AI_NAMES = ['블랙 남작', '스칼렛 퀸', '섀도우 킹', '바이올렛 위치', '뚱땅이 셰프', '허당 밍키', '꿀잠 곰돌'];
+
+      // 12-Card Golden Key Deck
+      const GOLDEN_KEYS = [
+        { id: 'start_go',    icon: '🏁', tag: '이동·월급', title: '출발지 이동',          desc: '출발지(0번)로 시계방향 이동하며 월급(+20만)을 수령합니다.' },
+        { id: 'world_go',    icon: '✈️', tag: '이동·월급', title: '세계여행 이동',        desc: '세계여행(30번)으로 이동합니다. 출발지 경유 시 월급을 수령하며 다음 턴 비행합니다.' },
+        { id: 'island_go',   icon: '🏝️', tag: '이동·월급', title: '무인도 이동',          desc: '무인도(10번)로 시계방향 이동합니다. 출발지를 지나치면 월급을 수령합니다! (탈출비 10만)' },
+        { id: 'back3',       icon: '⏪', tag: '역방향',    title: '뒤로 3칸 이동',        desc: '뒤로 3칸 이동합니다(월급 미지급). 도착한 칸의 매입·강화·통행료 정산이 정상 실행됩니다.' },
+        { id: 'festival',    icon: '🎉', tag: '특수',      title: '세계 관광 축제',       desc: '보유 도시 중 원하는 곳(또는 랜덤)을 선택해 축제를 개최하여 통행료를 2배로 올립니다.' },
+        { id: 'dividend',    icon: '💎', tag: '보상',      title: '로열 배당금',          desc: '글로벌 투자 배당금으로 은행에서 +30만을 수령합니다.' },
+        { id: 'repair',      icon: '🔧', tag: '비용',      title: '건물 보수비',          desc: '보유한 건물 레벨 합계 × 4만을 보수비로 납부합니다.' },
+        { id: 'angel',       icon: '👼', tag: '보관',      title: '천사 면제권',          desc: '상대방 도시 통행료를 1회 무료로 면제받는 천사 카드를 보관합니다.' },
+        { id: 'escape_card', icon: '🗝️', tag: '보관',      title: '무인도 탈출권',        desc: '무인도에 갇혔을 때 비용 없이 즉시 탈출할 수 있는 탈출권을 보관합니다.' },
+        { id: 'subsidy',     icon: '🎁', tag: '보상',      title: '매입 지원금',          desc: '로열 투어 반액 세일 지원금 +25만을 즉시 수령합니다.' },
+        { id: 'fund_go',     icon: '🏛️', tag: '이동·월급', title: '사회복지기금 접수처',  desc: '사회복지기금 접수처(20번)로 이동해 적립 기금을 수령합니다. 출발지 경유 시 월급 지급!' },
+        { id: 'seoul_vip',   icon: '🏯', tag: '이동·월급', title: '서울 VIP 직행',        desc: '서울(39번)로 시계방향 이동합니다. 출발지 경유 시 월급 지급! 본인 소유 시 면제.' }
+      ];
+
+      const WITTY_QUOTES = {
+        toll_gain: ['통행료는 사랑입니다! 💸✨', '이 도시 주인이 누구게요~? 😎', '현금이 차곡차곡 쌓이네요!'],
+        toll_pay:  ['지갑이 울고 있어요... 😭', '이럴 수가! 통행료가 너무 세다!', '다음엔 꼭 먼저 사야지!'],
+        buy:       ['이 땅, 내 깃발 꽂습니다! 🚩', '미래의 랜드마크 예약 완료!'],
+        upgrade:   ['층수를 올릴수록 품격도 상승! 🏗️', '이제 아무도 못 막는다!'],
+        key:       ['황금열쇠의 선택은?! 🔑', '운명의 카드가 뒤집힙니다!'],
+        flight:    ['비행기 탑승 완료! 어디로 갈까? ✈️'],
+        bankrupt:  ['아쉽게도 여정 종료... 다음 판에 복수! 💀'],
+        victory:   ['세계 정복 달성! 왕관은 내 것! 👑']
+      };
+
+      // 40 Tiles matching exact specification
+      const TILES = (() => {
+        const defs = [
+          { name: '🏁출발',     fullName: '출발 (월급 수령)',             kind: 'corner', sub: '+월급', icon: '🏁' },
+          { name: '타이베이',   fullName: '타이베이 (대만)',              kind: 'city',   continent: 'eastasia', price: 20, icon: '🧋' },
+          { name: '🔑열쇠',     fullName: '황금열쇠',                     kind: 'key',    icon: '🔑' },
+          { name: '베이징',     fullName: '베이징 (중국)',                kind: 'city',   continent: 'eastasia', price: 22, icon: '🏯' },
+          { name: '마닐라',     fullName: '마닐라 (필리핀)',              kind: 'city',   continent: 'mideast',  price: 22, icon: '🌴' },
+          { name: '제주도',     fullName: '제주도 (특별휴양지)',          kind: 'resort', continent: 'resort',   price: 30, icon: '🍊' },
+          { name: '싱가포르',   fullName: '싱가포르',                     kind: 'city',   continent: 'mideast',  price: 26, icon: '🦁' },
+          { name: '🔑열쇠',     fullName: '황금열쇠',                     kind: 'key',    icon: '🔑' },
+          { name: '카이로',     fullName: '카이로 (이집트)',              kind: 'city',   continent: 'mideast',  price: 26, icon: '🐪' },
+          { name: '이스탄불',   fullName: '이스탄불 (튀르키예)',          kind: 'city',   continent: 'mideast',  price: 28, icon: '🕌' },
+          { name: '🏝️무인도',   fullName: '무인도 (탈출비 10만/2턴)',     kind: 'corner', sub: '휴식', icon: '🏝️' },
+          { name: '아테네',     fullName: '아테네 (그리스)',              kind: 'city',   continent: 'northeur', price: 30, icon: '🏺' },
+          { name: '🔑열쇠',     fullName: '황금열쇠',                     kind: 'key',    icon: '🔑' },
+          { name: '코펜하겐',   fullName: '코펜하겐 (덴마크)',            kind: 'city',   continent: 'northeur', price: 32, icon: '⚓' },
+          { name: '스톡홀름',   fullName: '스톡홀름 (스웨덴)',            kind: 'city',   continent: 'northeur', price: 32, icon: '🏰' },
+          { name: '발리',       fullName: '발리 (특별휴양지)',            kind: 'resort', continent: 'resort',   price: 34, icon: '🌺' },
+          { name: '베른',       fullName: '베른 (스위스)',                kind: 'city',   continent: 'centeur',  price: 34, icon: '🏔️' },
+          { name: '🔑열쇠',     fullName: '황금열쇠',                     kind: 'key',    icon: '🔑' },
+          { name: '베를린',     fullName: '베를린 (독일)',                kind: 'city',   continent: 'centeur',  price: 36, icon: '🐻' },
+          { name: '오타와',     fullName: '오타와 (캐나다)',              kind: 'city',   continent: 'centeur',  price: 36, icon: '🍁' },
+          { name: '🏛️접수처',   fullName: '사회복지기금 접수처',          kind: 'corner', sub: '수령', icon: '🏛️' },
+          { name: '부에노스',   fullName: '부에노스아이레스 (아르헨티나)', kind: 'city',  continent: 'samerica', price: 34, icon: '💃' },
+          { name: '🔑열쇠',     fullName: '황금열쇠',                     kind: 'key',    icon: '🔑' },
+          { name: '상파울루',   fullName: '상파울루 (브라질)',            kind: 'city',   continent: 'samerica', price: 36, icon: '🎭' },
+          { name: '시드니',     fullName: '시드니 (호주)',                kind: 'city',   continent: 'oceania',  price: 38, icon: '⛵' },
+          { name: '부산',       fullName: '부산 (특별휴양지)',            kind: 'resort', continent: 'resort',   price: 36, icon: '🌉' },
+          { name: '리스본',     fullName: '리스본 (포르투갈)',            kind: 'city',   continent: 'oceania',  price: 38, icon: '🚋' },
+          { name: '마드리드',   fullName: '마드리드 (스페인)',            kind: 'city',   continent: 'oceania',  price: 40, icon: '☀️' },
+          { name: '도쿄',       fullName: '도쿄 (일본)',                  kind: 'city',   continent: 'eastasia', price: 42, icon: '🗼' },
+          { name: '국세청',     fullName: '국세청 (세금 -15만)',          kind: 'tax',    amount: 15, sub: '-15만', icon: '⚖️' },
+          { name: '✈️여행',     fullName: '세계여행 승강장',              kind: 'corner', sub: '비행', icon: '✈️' },
+          { name: '파리',       fullName: '파리 (프랑스)',                kind: 'city',   continent: 'westeuro', price: 44, icon: '🗼' },
+          { name: '로마',       fullName: '로마 (이탈리아)',              kind: 'city',   continent: 'westeuro', price: 44, icon: '🏛️' },
+          { name: '🔑열쇠',     fullName: '황금열쇠',                     kind: 'key',    icon: '🔑' },
+          { name: '런던',       fullName: '런던 (영국)',                  kind: 'city',   continent: 'westeuro', price: 46, icon: '🎡' },
+          { name: '하와이',     fullName: '하와이 (특별휴양지)',          kind: 'resort', continent: 'resort',   price: 40, icon: '🏄' },
+          { name: '뉴욕',       fullName: '뉴욕 (미국)',                  kind: 'city',   continent: 'capital',  price: 48, icon: '🗽' },
+          { name: '💳기부',     fullName: '사회복지기금 기부 (-15만)',    kind: 'donate', amount: 15, sub: '-15만', icon: '💳' },
+          { name: '🔑열쇠',     fullName: '황금열쇠',                     kind: 'key',    icon: '🔑' },
+          { name: '서울',       fullName: '서울 (대한민국)',              kind: 'city',   continent: 'capital',  price: 55, icon: '🏙️' }
+        ];
+        return defs.map((d, idx) => ({ id: idx, ownerId: null, level: 0, festival: false, ...d }));
+      })();
+
+      // ================= UPGRADE #2: BESPOKE REGIONAL LANDMARK SVG FOR ALL 40 TILES =================
+      function getTileIllustrationSVG(tile) {
+        const id = tile.id;
+        const wrap = (bg1, bg2, body) =>
+          `<svg viewBox="0 0 120 120" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+            <defs><linearGradient id="tg${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="${bg1}"/><stop offset="100%" stop-color="${bg2}"/></linearGradient></defs>
+            <rect width="120" height="120" fill="url(#tg${id})"/>${body}
+          </svg>`;
+
+        if (tile.kind === 'key') {
+          return wrap('#451a03', '#1e1b4b', `
+            <circle cx="60" cy="46" r="20" fill="none" stroke="#fde047" stroke-width="6"/>
+            <circle cx="60" cy="46" r="8" fill="#f59e0b"/>
+            <rect x="56" y="64" width="8" height="38" rx="3" fill="#fde047"/>
+            <rect x="64" y="78" width="12" height="6" rx="2" fill="#fde047"/>
+            <rect x="64" y="90" width="9" height="6" rx="2" fill="#fde047"/>
+            <path d="M24 28 L27 20 L30 28 L38 31 L30 34 L27 42 L24 34 L16 31 Z" fill="#fef08a"/>
+            <path d="M90 22 L92 16 L94 22 L100 24 L94 26 L92 32 L90 26 L84 24 Z" fill="#fef08a"/>
+          `);
+        }
+
+        switch (id) {
+          case 0: // 출발 (Start Arch, Golden Compass & Rising Sun)
+            return wrap('#78350f', '#1e293b', `<circle cx="60" cy="54" r="30" fill="#fde047" opacity="0.4"/><path d="M16 104 V56 A44 44 0 0 1 104 56 V104" fill="none" stroke="#facc15" stroke-width="10"/><polygon points="60,22 67,40 86,40 70,51 76,68 60,57 44,68 50,51 34,40 53,40" fill="#fef08a"/>`);
+          case 1: // 타이베이 (Taipei 101)
+            return wrap('#312e81', '#0f172a', `<rect x="58" y="10" width="4" height="20" fill="#fde047"/><polygon points="48,30 72,30 68,46 52,46" fill="#38bdf8"/><polygon points="46,46 74,46 70,62 50,62" fill="#0ea5e9"/><polygon points="44,62 76,62 72,78 48,78" fill="#38bdf8"/><polygon points="42,78 78,78 74,108 46,108" fill="#0284c7"/>`);
+          case 3: // 베이징 (Temple of Heaven Pagoda)
+            return wrap('#991b1b', '#1e1b4b', `<path d="M36 42 Q60 18 84 42 Z" fill="#2563eb"/><path d="M26 64 Q60 40 94 64 Z" fill="#3b82f6"/><path d="M18 86 Q60 62 102 86 Z" fill="#1d4ed8"/><rect x="34" y="86" width="52" height="22" fill="#ef4444"/><rect x="52" y="92" width="16" height="16" fill="#fde047"/>`);
+          case 4: // 마닐라 (Tropical Palms & Manila Bay Sunset)
+            return wrap('#ea580c', '#1e293b', `<circle cx="60" cy="64" r="24" fill="#fde047"/><rect x="0" y="86" width="120" height="34" fill="#0369a1"/><path d="M26 106 Q32 70 42 54" stroke="#451a03" stroke-width="6" fill="none"/><path d="M42 54 Q22 46 14 58 M42 54 Q60 46 66 58 M42 54 Q40 34 52 38" stroke="#22c55e" stroke-width="5" fill="none"/>`);
+          case 5: // 제주도 (Hallasan Volcano & Dol Hareubang)
+            return wrap('#0284c7', '#064e3b', `<circle cx="94" cy="24" r="13" fill="#fef08a"/><path d="M6 108 L50 44 L70 44 L114 108 Z" fill="#15803d"/><path d="M50 44 Q60 52 70 44" fill="#38bdf8"/><ellipse cx="86" cy="86" rx="12" ry="16" fill="#64748b"/><circle cx="86" cy="68" r="10" fill="#94a3b8"/>`);
+          case 6: // 싱가포르 (Marina Bay Sands & Merlion)
+            return wrap('#0c4a6e', '#0f172a', `<rect x="22" y="46" width="16" height="62" rx="3" fill="#38bdf8"/><rect x="52" y="46" width="16" height="62" rx="3" fill="#7dd3fc"/><rect x="82" y="46" width="16" height="62" rx="3" fill="#38bdf8"/><path d="M10 44 Q60 28 110 42 L104 52 Q60 42 16 52 Z" fill="#fde047"/>`);
+          case 8: // 카이로 (Great Pyramids & Sphinx)
+            return wrap('#d97706', '#451a03', `<circle cx="90" cy="28" r="14" fill="#fef08a"/><polygon points="8,108 52,38 96,108" fill="#f59e0b"/><polygon points="52,38 96,108 70,108" fill="#b45309"/><polygon points="62,108 92,58 118,108" fill="#fbbf24"/>`);
+          case 9: // 이스탄불 (Blue Mosque Domes & Minarets)
+            return wrap('#1d4ed8', '#0f172a', `<path d="M32 82 A28 24 0 0 1 88 82 Z" fill="#60a5fa"/><rect x="24" y="82" width="72" height="26" fill="#3b82f6"/><rect x="16" y="34" width="6" height="74" fill="#93c5fd"/><rect x="98" y="34" width="6" height="74" fill="#93c5fd"/>`);
+          case 10: // 무인도 (Deserted Island Palm & Waves)
+            return wrap('#0ea5e9', '#0f766e', `<circle cx="92" cy="24" r="13" fill="#fde047"/><ellipse cx="60" cy="98" rx="46" ry="16" fill="#fbbf24"/><path d="M58 94 Q50 64 66 42" stroke="#92400e" stroke-width="7" fill="none"/><path d="M66 42 Q42 34 32 48 M66 42 Q88 34 98 48 M66 42 Q58 22 44 26" stroke="#22c55e" stroke-width="6" fill="none" stroke-linecap="round"/>`);
+          case 11: // 아테네 (Parthenon Columns)
+            return wrap('#0284c7', '#1e293b', `<polygon points="16,44 60,20 104,44" fill="#e2e8f0"/><rect x="20" y="44" width="80" height="8" fill="#cbd5e1"/><rect x="26" y="52" width="10" height="46" fill="#f8fafc"/><rect x="46" y="52" width="10" height="46" fill="#f8fafc"/><rect x="64" y="52" width="10" height="46" fill="#f8fafc"/><rect x="84" y="52" width="10" height="46" fill="#f8fafc"/><rect x="14" y="98" width="92" height="10" fill="#cbd5e1"/>`);
+          case 13: // 코펜하겐 (Nyhavn Harbor Houses)
+            return wrap('#0369a1', '#0f172a', `<rect x="12" y="48" width="24" height="50" fill="#ef4444"/><polygon points="12,48 24,30 36,48" fill="#b91c1c"/><rect x="38" y="42" width="24" height="56" fill="#f59e0b"/><polygon points="38,42 50,24 62,42" fill="#d97706"/><rect x="64" y="48" width="24" height="50" fill="#38bdf8"/><polygon points="64,48 76,30 88,48" fill="#0284c7"/><rect x="90" y="44" width="20" height="54" fill="#10b981"/><rect x="0" y="98" width="120" height="22" fill="#1d4ed8"/>`);
+          case 14: // 스톡홀름 (Nordic Spires & Archipelago)
+            return wrap('#1e3a8a', '#0f172a', `<polygon points="34,104 44,34 54,104" fill="#38bdf8"/><polygon points="64,104 76,22 88,104" fill="#f59e0b"/><rect x="20" y="74" width="80" height="30" fill="#334155"/><path d="M0 104 Q30 96 60 104 T120 104 V120 H0 Z" fill="#0284c7"/>`);
+          case 15: // 발리 (Bali Split Temple Gate & Waves)
+            return wrap('#0e7490', '#0f172a', `<polygon points="18,104 48,104 48,28 28,54" fill="#d97706"/><polygon points="102,104 72,104 72,28 92,54" fill="#d97706"/><circle cx="60" cy="46" r="12" fill="#fde047"/><path d="M0 102 Q30 92 60 102 T120 102 V120 H0 Z" fill="#38bdf8"/>`);
+          case 16: // 베른 (Swiss Alps & Clock Tower)
+            return wrap('#0369a1', '#0f172a', `<polygon points="4,108 42,36 80,108" fill="#94a3b8"/><polygon points="48,108 86,28 118,108" fill="#cbd5e1"/><polygon points="30,58 42,36 54,58" fill="#fff"/><polygon points="74,52 86,28 98,52" fill="#fff"/><rect x="52" y="64" width="16" height="44" fill="#ef4444"/><circle cx="60" cy="76" r="5" fill="#fff"/>`);
+          case 18: // 베를린 (Brandenburg Gate)
+            return wrap('#1e3a8a', '#0f172a', `<rect x="18" y="42" width="84" height="12" fill="#e2e8f0"/><rect x="44" y="28" width="32" height="14" fill="#fde047"/><rect x="24" y="54" width="9" height="52" fill="#cbd5e1"/><rect x="42" y="54" width="9" height="52" fill="#cbd5e1"/><rect x="69" y="54" width="9" height="52" fill="#cbd5e1"/><rect x="87" y="54" width="9" height="52" fill="#cbd5e1"/>`);
+          case 19: // 오타와 (Parliament Hill & Maple Leaf)
+            return wrap('#991b1b', '#0f172a', `<rect x="50" y="30" width="20" height="78" fill="#cbd5e1"/><polygon points="50,30 60,12 70,30" fill="#10b981"/><rect x="20" y="68" width="80" height="40" fill="#94a3b8"/><circle cx="60" cy="52" r="5" fill="#fde047"/>`);
+          case 20: // 사회복지기금 접수처 (Golden Charity Fountain)
+            return wrap('#166534', '#0f172a', `<ellipse cx="60" cy="96" rx="42" ry="12" fill="#38bdf8"/><rect x="54" y="52" width="12" height="44" fill="#fde047"/><ellipse cx="60" cy="54" rx="22" ry="7" fill="#f59e0b"/><path d="M60 44 C52 32 38 38 44 50 C48 58 60 64 60 64 C60 64 72 58 76 50 C82 38 68 32 60 44 Z" fill="#fb7185"/>`);
+          case 21: // 부에노스아이레스 (Obelisco & Sun)
+            return wrap('#0284c7', '#1e293b', `<circle cx="60" cy="34" r="16" fill="#fde047"/><polygon points="52,108 56,22 64,22 68,108" fill="#f8fafc"/><polygon points="56,22 60,12 64,22" fill="#cbd5e1"/>`);
+          case 23: // 상파울루 (Christ Redeemer & Skyline)
+            return wrap('#15803d', '#0f172a', `<path d="M12 108 Q60 46 108 108 Z" fill="#166534"/><rect x="56" y="24" width="8" height="36" fill="#f8fafc"/><rect x="34" y="32" width="52" height="7" rx="3" fill="#f8fafc"/>`);
+          case 24: // 시드니 (Sydney Opera House Sails)
+            return wrap('#0284c7', '#0f172a', `<path d="M14 96 Q24 44 52 96 Z" fill="#f8fafc"/><path d="M42 96 Q58 34 86 96 Z" fill="#e2e8f0"/><path d="M74 96 Q88 56 108 96 Z" fill="#f8fafc"/><rect x="0" y="96" width="120" height="24" fill="#0369a1"/>`);
+          case 25: // 부산 (Gwangan Bridge & Seagulls)
+            return wrap('#1d4ed8', '#0f172a', `<rect x="32" y="38" width="6" height="66" fill="#e2e8f0"/><rect x="82" y="38" width="6" height="66" fill="#e2e8f0"/><path d="M6 84 Q35 42 60 72 Q85 42 114 84" fill="none" stroke="#38bdf8" stroke-width="4"/><line x1="0" y1="84" x2="120" y2="84" stroke="#fde047" stroke-width="4"/><rect x="0" y="96" width="120" height="24" fill="#0284c7"/>`);
+          case 26: // 리스본 (Yellow Tram & Belém Tower)
+            return wrap('#b45309', '#1e293b', `<rect x="26" y="42" width="68" height="48" rx="10" fill="#facc15" stroke="#fff" stroke-width="2"/><rect x="34" y="50" width="22" height="18" rx="3" fill="#38bdf8"/><rect x="64" y="50" width="22" height="18" rx="3" fill="#38bdf8"/><circle cx="42" cy="92" r="7" fill="#334155"/><circle cx="78" cy="92" r="7" fill="#334155"/>`);
+          case 27: // 마드리드 (Royal Palace & Golden Sun)
+            return wrap('#b91c1c', '#1e1b4b', `<circle cx="60" cy="28" r="15" fill="#fde047"/><rect x="18" y="56" width="84" height="50" fill="#fef3c7"/><polygon points="44,56 60,38 76,56" fill="#f59e0b"/><rect x="30" y="72" width="12" height="18" rx="6" fill="#991b1b"/><rect x="54" y="72" width="12" height="34" rx="6" fill="#991b1b"/><rect x="78" y="72" width="12" height="18" rx="6" fill="#991b1b"/>`);
+          case 28: // 도쿄 (Tokyo Tower & Mt. Fuji)
+            return wrap('#fb7185', '#1e293b', `<polygon points="6,108 46,48 86,108" fill="#334155"/><polygon points="36,64 46,48 56,64" fill="#fff"/><path d="M84 18 L76 108 L92 108 Z" fill="#ef4444"/><rect x="76" y="56" width="16" height="5" fill="#fff"/>`);
+          case 29: // 국세청 (Treasury Dome & Scales)
+            return wrap('#334155', '#0f172a', `<line x1="60" y1="24" x2="60" y2="96" stroke="#fde047" stroke-width="6"/><line x1="26" y1="42" x2="94" y2="42" stroke="#fde047" stroke-width="5"/><path d="M18 68 Q28 82 38 68 Z" fill="#38bdf8"/><path d="M82 68 Q92 82 102 68 Z" fill="#38bdf8"/><rect x="38" y="94" width="44" height="10" rx="3" fill="#f59e0b"/>`);
+          case 30: // 세계여행 (Globe & Jet Flight Arc)
+            return wrap('#0284c7', '#1e1b4b', `<circle cx="60" cy="64" r="32" fill="#0ea5e9" stroke="#fde047" stroke-width="3"/><ellipse cx="60" cy="64" rx="16" ry="32" fill="none" stroke="#bae6fd" stroke-width="2"/><line x1="28" y1="64" x2="92" y2="64" stroke="#bae6fd" stroke-width="2"/><path d="M24 34 L72 22 L86 28 L72 34 L48 42 Z" fill="#fff"/>`);
+          case 31: // 파리 (Eiffel Tower)
+            return wrap('#4338ca', '#0f172a', `<circle cx="92" cy="26" r="12" fill="#fde047"/><path d="M60 14 L52 64 L30 108 L46 108 Q60 80 74 108 L90 108 L68 64 Z" fill="#f59e0b"/><rect x="44" y="62" width="32" height="6" fill="#fde047"/><rect x="50" y="40" width="20" height="5" fill="#fde047"/>`);
+          case 32: // 로마 (Colosseum Arches)
+            return wrap('#9a3412', '#1e293b', `<rect x="16" y="44" width="88" height="62" rx="6" fill="#f59e0b"/><path d="M24 106 V78 A8 8 0 0 1 40 78 V106 M52 106 V78 A8 8 0 0 1 68 78 V106 M80 106 V78 A8 8 0 0 1 96 78 V106" fill="#451a03"/><path d="M24 68 V54 A8 8 0 0 1 40 54 V68 M52 68 V54 A8 8 0 0 1 68 54 V68 M80 68 V54 A8 8 0 0 1 96 54 V68" fill="#451a03"/>`);
+          case 34: // 런던 (Big Ben & Tower Bridge)
+            return wrap('#1e3a8a', '#0f172a', `<circle cx="84" cy="64" r="24" fill="none" stroke="#38bdf8" stroke-width="4"/><rect x="26" y="40" width="22" height="68" fill="#d97706"/><polygon points="26,40 37,16 48,40" fill="#f59e0b"/><circle cx="37" cy="56" r="7" fill="#fef08a"/>`);
+          case 35: // 하와이 (Diamond Head, Palm & Surfboard)
+            return wrap('#06b6d4', '#0f172a', `<circle cx="26" cy="26" r="13" fill="#fde047"/><ellipse cx="64" cy="68" rx="14" ry="38" transform="rotate(14 64 68)" fill="#f43f5e" stroke="#fff" stroke-width="2"/><path d="M0 98 Q30 88 60 98 T120 98 V120 H0 Z" fill="#38bdf8"/>`);
+          case 36: // 뉴욕 (Statue of Liberty & Empire State)
+            return wrap('#0f766e', '#0f172a', `<rect x="16" y="48" width="18" height="60" fill="#334155"/><rect x="84" y="38" width="20" height="70" fill="#334155"/><path d="M50 108 L54 54 L66 54 L70 108 Z" fill="#34d399"/><circle cx="60" cy="44" r="8" fill="#6ee7b7"/><line x1="66" y1="54" x2="78" y2="28" stroke="#6ee7b7" stroke-width="4"/><circle cx="78" cy="24" r="5" fill="#fde047"/>`);
+          case 37: // 사회복지기금 기부 (Gold Vault & Donation Box)
+            return wrap('#92400e', '#1e1b4b', `<rect x="24" y="46" width="72" height="58" rx="8" fill="#f59e0b" stroke="#fef08a" stroke-width="3"/><rect x="44" y="54" width="32" height="6" rx="3" fill="#451a03"/><circle cx="60" cy="30" r="12" fill="#fde047"/>`);
+          case 39: // 서울 (N Seoul Tower & Gyeongbokgung Roof)
+            return wrap('#be123c', '#0f172a', `<line x1="60" y1="10" x2="60" y2="74" stroke="#e2e8f0" stroke-width="5"/><rect x="48" y="30" width="24" height="10" rx="4" fill="#38bdf8"/><path d="M16 86 Q60 66 104 86 L96 92 H24 Z" fill="#f59e0b"/><rect x="28" y="92" width="64" height="16" fill="#dc2626"/>`);
+          default:
+            return wrap('#1e293b', '#0f172a', '');
+        }
+      }
+
+      function getGridCoord(idx) {
+        if (idx <= 10) return { row: 11, col: 11 - idx };
+        if (idx <= 20) return { row: 11 - (idx - 10), col: 1 };
+        if (idx <= 30) return { row: 1, col: 1 + (idx - 20) };
+        return { row: 1 + (idx - 30), col: 11 };
+      }
+
+      function loadJson(key, fallback) {
+        try {
+          const raw = localStorage.getItem(key);
+          return raw ? { ...fallback, ...JSON.parse(raw) } : fallback;
+        } catch { return fallback; }
+      }
+
+      let settings = loadJson(SETTINGS_KEY, {
+        speedMult: 1.5, bgm: true, sfx: true, bgmTrack: 'bossa', bgmVol: 65, sfxVol: 80
+      });
+      if (settings.speedMult === 2.5 || settings.speedMult > 2) {
+        settings.speedMult = 2;
+      } else if (!SPEEDS.some(s => s.mult === settings.speedMult)) {
+        settings.speedMult = 1;
+      }
+      let careerStats = loadJson(STATS_KEY, {
+        gamesPlayed: 0, wins: 0, totalTurns: 0, totalTollPaid: 0, totalTollReceived: 0,
+        byPlayer: {}, cityTolls: {}, recentMatches: []
+      });
+      if (!careerStats.byPlayer) careerStats.byPlayer = {};
+
+      let game = null;
+      let selectedTileId = 39;
+      let inspectedPlayerId = 'p0';
+      let isBusy = false;
+      let awaitingFlightClick = false;
+      let flightResolve = null;
+      let modalResolve = null;
+
+      function saveStats()    { try { localStorage.setItem(STATS_KEY, JSON.stringify(careerStats)); } catch {} }
+      function saveSettings() { try { localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings)); } catch {} }
+
+      function toast(msg) {
+        try {
+          const el = document.getElementById('toast');
+          if (!el) return;
+          el.textContent = msg;
+          el.classList.add('show');
+          clearTimeout(toast._t);
+          toast._t = setTimeout(() => el.classList.remove('show'), 2200);
+        } catch {}
+      }
+
+      // ================= UPGRADE #3: POLYPHONIC WEB AUDIO BGM & 14-LAYER SFX ENGINE =================
+      const BGM_TRACKS = {
+        bossa: {
+          short: '🎹 재즈',
+          name: '🎹 로열 재즈 보사노바',
+          tempoMs: 255,
+          chords: [
+            [261.63, 329.63, 392.00, 493.88], [261.63, 329.63, 392.00, 493.88], // Cmaj7
+            [220.00, 277.18, 329.63, 392.00], [220.00, 277.18, 329.63, 392.00], // A7
+            [293.66, 349.23, 440.00, 523.25], [293.66, 349.23, 440.00, 523.25], // Dm7
+            [196.00, 246.94, 349.23, 440.00], [196.00, 246.94, 293.66, 392.00]  // G7
+          ],
+          bass: [130.81, 98.00, 110.00, 164.81, 146.83, 110.00, 98.00, 123.47],
+          melody: [659.25, 0, 587.33, 523.25, 493.88, 0, 523.25, 659.25,
+                   554.37, 0, 493.88, 440.00, 392.00, 0, 440.00, 0,
+                   523.25, 587.33, 659.25, 0, 587.33, 523.25, 440.00, 0,
+                   493.88, 587.33, 698.46, 0, 659.25, 587.33, 523.25, 0],
+          leadType: 'sine', padType: 'triangle'
+        },
+        festival: {
+          short: '🎻 페스티벌',
+          name: '🎻 월드 투어 페스티벌',
+          tempoMs: 225,
+          chords: [
+            [261.63, 329.63, 392.00], [261.63, 329.63, 392.00],
+            [174.61, 220.00, 261.63], [174.61, 220.00, 261.63],
+            [196.00, 246.94, 293.66], [196.00, 246.94, 329.63],
+            [220.00, 261.63, 329.63], [196.00, 246.94, 293.66]
+          ],
+          bass: [130.81, 130.81, 87.31, 87.31, 98.00, 123.47, 110.00, 98.00],
+          melody: [523.25, 659.25, 783.99, 659.25, 587.33, 659.25, 523.25, 0,
+                   349.23, 440.00, 523.25, 659.25, 587.33, 523.25, 440.00, 0,
+                   392.00, 493.88, 587.33, 783.99, 659.25, 587.33, 493.88, 0,
+                   440.00, 523.25, 659.25, 783.99, 659.25, 587.33, 523.25, 0],
+          leadType: 'triangle', padType: 'sine'
+        },
+        citypop: {
+          short: '✨ 시티팝',
+          name: '✨ 네온 시티 팝',
+          tempoMs: 278,
+          chords: [
+            [293.66, 349.23, 440.00, 523.25], [196.00, 246.94, 349.23, 440.00],
+            [261.63, 329.63, 392.00, 493.88], [220.00, 261.63, 329.63, 392.00],
+            [293.66, 349.23, 440.00, 523.25], [196.00, 246.94, 349.23, 440.00],
+            [329.63, 392.00, 493.88, 587.33], [220.00, 277.18, 329.63, 392.00]
+          ],
+          bass: [146.83, 98.00, 130.81, 110.00, 146.83, 98.00, 164.81, 110.00],
+          melody: [587.33, 659.25, 783.99, 0, 659.25, 587.33, 523.25, 0,
+                   493.88, 523.25, 659.25, 0, 587.33, 523.25, 440.00, 0,
+                   523.25, 587.33, 659.25, 783.99, 880.00, 783.99, 659.25, 0,
+                   783.99, 659.25, 587.33, 523.25, 587.33, 0, 523.25, 0],
+          leadType: 'triangle', padType: 'triangle'
+        }
+      };
+
+      const SoundEngine = (() => {
+        let ctx = null, comp = null, bgmGain = null, sfxGain = null, timer = null, step = 0;
+
+        function ensure() {
+          try {
+            if (!ctx) {
+              const Ctx = window.AudioContext || window.webkitAudioContext;
+              if (!Ctx) return;
+              ctx = new Ctx();
+              comp = ctx.createDynamicsCompressor();
+              comp.threshold.value = -14; comp.knee.value = 18; comp.ratio.value = 6;
+              comp.connect(ctx.destination);
+              bgmGain = ctx.createGain();
+              sfxGain = ctx.createGain();
+              bgmGain.connect(comp);
+              sfxGain.connect(comp);
+              applyVolumes();
+            }
+            if (ctx.state === 'suspended') ctx.resume().catch(() => {});
+          } catch {}
+        }
+
+        function applyVolumes() {
+          if (!ctx) return;
+          const now = ctx.currentTime;
+          if (bgmGain) bgmGain.gain.setTargetAtTime(settings.bgm ? (settings.bgmVol / 100) * 0.44 : 0.0001, now, 0.03);
+          if (sfxGain) sfxGain.gain.setTargetAtTime(settings.sfx ? (settings.sfxVol / 100) * 0.85 : 0.0001, now, 0.02);
+        }
+
+        function tone(dest, freq, dur, type = 'triangle', peak = 0.12, delay = 0, lp = 2800) {
+          try {
+            if (!ctx || !dest || !freq) return;
+            const t = ctx.currentTime + delay;
+            const osc = ctx.createOscillator();
+            const flt = ctx.createBiquadFilter();
+            const g = ctx.createGain();
+            osc.type = type;
+            osc.frequency.setValueAtTime(freq, t);
+            flt.type = 'lowpass';
+            flt.frequency.setValueAtTime(lp, t);
+            g.gain.setValueAtTime(0.0001, t);
+            g.gain.linearRampToValueAtTime(peak, t + 0.014);
+            g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+            osc.connect(flt).connect(g).connect(dest);
+            osc.start(t);
+            osc.stop(t + dur + 0.03);
+          } catch {}
+        }
+
+        function noise(dest, dur, hp = 2400, peak = 0.06, delay = 0) {
+          try {
+            if (!ctx || !dest) return;
+            const t = ctx.currentTime + delay;
+            const len = Math.max(1, Math.floor(ctx.sampleRate * dur));
+            const buf = ctx.createBuffer(1, len, ctx.sampleRate);
+            const d = buf.getChannelData(0);
+            for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.exp(-i / (len * 0.35));
+            const src = ctx.createBufferSource();
+            src.buffer = buf;
+            const flt = ctx.createBiquadFilter();
+            flt.type = 'highpass'; flt.frequency.setValueAtTime(hp, t);
+            const g = ctx.createGain();
+            g.gain.setValueAtTime(peak, t);
+            g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+            src.connect(flt).connect(g).connect(dest);
+            src.start(t);
+          } catch {}
+        }
+
+        function kick(dest, peak = 0.2, delay = 0) {
+          try {
+            if (!ctx || !dest) return;
+            const t = ctx.currentTime + delay;
+            const osc = ctx.createOscillator();
+            const g = ctx.createGain();
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(135, t);
+            osc.frequency.exponentialRampToValueAtTime(42, t + 0.11);
+            g.gain.setValueAtTime(peak, t);
+            g.gain.exponentialRampToValueAtTime(0.0001, t + 0.14);
+            osc.connect(g).connect(dest);
+            osc.start(t); osc.stop(t + 0.16);
+          } catch {}
+        }
+
+        function startBgm() {
+          stopBgm();
+          if (!settings.bgm) return;
+          const tr = BGM_TRACKS[settings.bgmTrack] || BGM_TRACKS.bossa;
+          timer = setInterval(() => {
+            if (!settings.bgm) return;
+            ensure();
+            if (!ctx || ctx.state !== 'running') return;
+            const bar = Math.floor(step / 4) % tr.chords.length;
+            const beat = step % 4;
+            const mel = tr.melody[step % tr.melody.length];
+            if (beat === 0) {
+              tr.chords[bar].forEach(f => tone(bgmGain, f, (tr.tempoMs * 3.7) / 1000, tr.padType, 0.052, 0, 1500));
+              kick(bgmGain, 0.15, 0);
+            }
+            if (beat === 0 || beat === 2) {
+              tone(bgmGain, tr.bass[bar] * (beat === 2 ? 1.5 : 1), 0.28, 'triangle', 0.11, 0, 700);
+            }
+            if (beat === 2) noise(bgmGain, 0.075, 1900, 0.042, 0);
+            else noise(bgmGain, 0.03, 5600, 0.018, 0);
+            if (mel > 0) tone(bgmGain, mel, 0.24, tr.leadType, 0.095, 0, 3200);
+            step = (step + 1) % 32;
+          }, tr.tempoMs);
+        }
+
+        function stopBgm() { if (timer) { clearInterval(timer); timer = null; } }
+
+        function play(name, arg = 0) {
+          if (!settings.sfx) return;
+          ensure();
+          if (!ctx) return;
+          switch (name) {
+            case 'dice':
+              for (let i = 0; i < 4; i++) noise(sfxGain, 0.032, 2200 + i * 320, 0.12, i * 0.055);
+              kick(sfxGain, 0.24, 0.24);
+              break;
+            case 'hop': {
+              const sc = [392, 440, 493.88, 523.25, 587.33, 659.25, 783.99];
+              tone(sfxGain, sc[arg % sc.length], 0.09, 'sine', 0.13, 0, 2800);
+              break;
+            }
+            case 'salary':
+              [523.25, 659.25, 783.99, 1046.5, 1318.5].forEach((f, i) => tone(sfxGain, f, 0.24, 'triangle', 0.13, i * 0.055, 4600));
+              break;
+            case 'buy':
+              kick(sfxGain, 0.22, 0);
+              tone(sfxGain, 523.25, 0.16, 'triangle', 0.14, 0.03, 3200);
+              tone(sfxGain, 783.99, 0.28, 'triangle', 0.15, 0.1, 3600);
+              break;
+            case 'upgrade':
+              [440, 554.37, 659.25, 880].forEach((f, i) => tone(sfxGain, f, 0.2, 'triangle', 0.13, i * 0.055, 4200));
+              break;
+            case 'landmark':
+              [523.25, 659.25, 783.99, 1046.5, 1567.98].forEach((f, i) => tone(sfxGain, f, 0.34, 'triangle', 0.14, i * 0.06, 5200));
+              break;
+            case 'tollGain':
+              [880, 1046.5, 1318.5, 1567.98, 2093].forEach((f, i) => tone(sfxGain, f, 0.2, 'sine', 0.11, i * 0.05, 5200));
+              break;
+            case 'tollPay':
+              [311.13, 293.66, 277.18, 246.94].forEach((f, i) => tone(sfxGain, f, 0.24, 'sawtooth', 0.08, i * 0.12, 900));
+              break;
+            case 'key':
+              noise(sfxGain, 0.1, 3200, 0.08, 0);
+              [523.25, 587.33, 659.25, 783.99, 880, 1046.5].forEach((f, i) => tone(sfxGain, f, 0.18, 'sine', 0.1, 0.04 + i * 0.04, 4500));
+              break;
+            case 'flight':
+              noise(sfxGain, 0.44, 700, 0.14, 0);
+              [659.25, 880, 1174.66].forEach((f, i) => tone(sfxGain, f, 0.26, 'sine', 0.1, 0.12 + i * 0.08, 4200));
+              break;
+            case 'island':
+              noise(sfxGain, 0.24, 1200, 0.09, 0);
+              [392, 523.25, 659.25].forEach((f, i) => tone(sfxGain, f, 0.22, 'triangle', 0.12, 0.09 + i * 0.07, 3400));
+              break;
+            case 'double':
+              [783.99, 1046.5].forEach((f, i) => tone(sfxGain, f, 0.22, 'sine', 0.14, i * 0.07, 4800));
+              break;
+            case 'bankrupt':
+              [196, 174.61, 146.83, 110].forEach((f, i) => tone(sfxGain, f, 0.36, 'sawtooth', 0.1, i * 0.16, 650));
+              break;
+            case 'victory':
+              [523.25, 523.25, 523.25, 659.25, 783.99, 659.25, 1046.5].forEach((f, i) => tone(sfxGain, f, 0.34, 'triangle', 0.15, i * 0.13, 4400));
+              break;
+          }
+        }
+
+        return { ensure, applyVolumes, startBgm, stopBgm, play, isRunning: () => Boolean(timer) };
+      })();
+
+      function syncAudioButtons() {
+        const tr = BGM_TRACKS[settings.bgmTrack] || BGM_TRACKS.bossa;
+        const setTxt = (id, txt) => { const el = document.getElementById(id); if (el) el.textContent = txt; };
+        setTxt('mainBgmTrackPill', tr.short);
+        setTxt('topBgmTrackBtn', tr.short);
+        setTxt('mainAudioPill', settings.bgm ? '🎵 BGM ON' : '🔇 BGM OFF');
+        setTxt('mainSfxPill', settings.sfx ? '🔊 SFX' : '🔈 SFX');
+        const bgmBtn = document.getElementById('bgmBtn');
+        if (bgmBtn) { bgmBtn.textContent = settings.bgm ? '🎵 BGM' : '🔇 BGM'; bgmBtn.classList.toggle('active', settings.bgm); }
+        const sfxBtn = document.getElementById('sfxBtn');
+        if (sfxBtn) { sfxBtn.textContent = settings.sfx ? '🔊 SFX' : '🔈 SFX'; sfxBtn.classList.toggle('active', settings.sfx); }
+      }
+
+      function toggleBgm() { settings.bgm = !settings.bgm; saveSettings(); SoundEngine.applyVolumes(); settings.bgm ? SoundEngine.startBgm() : SoundEngine.stopBgm(); syncAudioButtons(); }
+      function toggleSfx() { settings.sfx = !settings.sfx; saveSettings(); SoundEngine.applyVolumes(); syncAudioButtons(); }
+      function cycleBgmTrack() {
+        const keys = Object.keys(BGM_TRACKS);
+        const nextIdx = (keys.indexOf(settings.bgmTrack) + 1) % keys.length;
+        settings.bgmTrack = keys[nextIdx];
+        saveSettings();
+        SoundEngine.ensure();
+        if (settings.bgm) SoundEngine.startBgm();
+        syncAudioButtons();
+        toast(`BGM 변경: ${BGM_TRACKS[settings.bgmTrack].name}`);
+      }
+
+      // ================= CONFETTI, COIN BURST, POPUP, SHOCKWAVE & JET FX =================
+      let fxParticles = [], fxAnimId = null;
+
+      function resizeFxCanvas() {
+        const c = document.getElementById('fxCanvas');
+        if (!c) return;
+        c.width = window.innerWidth; c.height = window.innerHeight;
+      }
+
+      function burstParticles(type = 'confetti', count = 32) {
+        try {
+          const c = document.getElementById('fxCanvas');
+          if (!c) return;
+          if (!c.width) resizeFxCanvas();
+          const cx = c.width / 2, cy = c.height * 0.36;
+          const colors = type === 'coin'
+            ? ['#fde047', '#facc15', '#f59e0b', '#fef08a']
+            : ['#fde047', '#38bdf8', '#fb7185', '#4ade80', '#a855f7', '#ffffff'];
+          for (let i = 0; i < count; i++) {
+            const ang = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.5;
+            const spd = 3.2 + Math.random() * 6.5;
+            fxParticles.push({
+              x: cx + (Math.random() - 0.5) * 80, y: cy + (Math.random() - 0.5) * 40,
+              vx: Math.cos(ang) * spd, vy: Math.sin(ang) * spd - 3.6,
+              size: type === 'coin' ? (6 + Math.random() * 5) : (5 + Math.random() * 6),
+              color: colors[i % colors.length], life: 1, decay: 0.015 + Math.random() * 0.012,
+              isCoin: type === 'coin', rot: Math.random() * 6.28
+            });
+          }
+          if (!fxAnimId) runFxLoop();
+        } catch {}
+      }
+
+      function runFxLoop() {
+        const c = document.getElementById('fxCanvas');
+        if (!c) { fxAnimId = null; return; }
+        const ctx = c.getContext('2d');
+        ctx.clearRect(0, 0, c.width, c.height);
+        fxParticles = fxParticles.filter(p => p.life > 0);
+        fxParticles.forEach(p => {
+          p.x += p.vx; p.y += p.vy; p.vy += 0.22; p.life -= p.decay; p.rot += 0.14;
+          ctx.save(); ctx.globalAlpha = Math.max(0, p.life); ctx.translate(p.x, p.y); ctx.rotate(p.rot);
+          ctx.fillStyle = p.color;
+          if (p.isCoin) { ctx.beginPath(); ctx.arc(0, 0, p.size, 0, Math.PI * 2); ctx.fill(); ctx.strokeStyle = '#92400e'; ctx.lineWidth = 1.5; ctx.stroke(); }
+          else ctx.fillRect(-p.size / 2, -p.size / 2, p.size, p.size * 0.65);
+          ctx.restore();
+        });
+        if (fxParticles.length > 0) fxAnimId = requestAnimationFrame(runFxLoop);
+        else { ctx.clearRect(0, 0, c.width, c.height); fxAnimId = null; }
+      }
+
+      function getTileCenterPercent(tileId) {
+        const { row, col } = getGridCoord(tileId);
+        return { x: ((col - 0.5) / 11) * 100, y: ((row - 0.5) / 11) * 100 };
+      }
+
+      function spawnBoardPopup(tileId, text, tone = 'gold') {
+        try {
+          const layer = document.getElementById('boardFxLayer');
+          if (!layer) return;
+          const pos = getTileCenterPercent(tileId);
+          const el = document.createElement('div');
+          el.className = `float-popup ${tone}`;
+          el.style.left = `${pos.x}%`; el.style.top = `${pos.y}%`;
+          el.textContent = text;
+          layer.appendChild(el);
+          setTimeout(() => el.remove(), 1550);
+        } catch {}
+      }
+
+      function spawnShockwave(tileId, tone = '') {
+        try {
+          const layer = document.getElementById('boardFxLayer');
+          if (!layer) return;
+          const pos = getTileCenterPercent(tileId);
+          const ring = document.createElement('div');
+          ring.className = `shockwave-ring ${tone}`;
+          ring.style.left = `${pos.x}%`; ring.style.top = `${pos.y}%`;
+          layer.appendChild(ring);
+          setTimeout(() => ring.remove(), 720);
+        } catch {}
+      }
+
+      function triggerBoardShake() {
+        const frame = document.getElementById('boardFrame');
+        if (!frame) return;
+        frame.classList.remove('shake-hit'); void frame.offsetWidth; frame.classList.add('shake-hit');
+      }
+
+      function animateJetFlight(fromTileId, toTileId) {
+        return new Promise(resolve => {
+          try {
+            const layer = document.getElementById('boardFxLayer');
+            if (!layer) { resolve(); return; }
+            const a = getTileCenterPercent(fromTileId), b = getTileCenterPercent(toTileId);
+            const angle = Math.atan2(b.y - a.y, b.x - a.x) * (180 / Math.PI) + 45;
+            const jet = document.createElement('div');
+            jet.className = 'airplane-fx'; jet.textContent = '✈️';
+            jet.style.left = `${a.x}%`; jet.style.top = `${a.y}%`;
+            jet.style.transform = `translate(-50%, -50%) rotate(${angle}deg) scale(1.1)`;
+            layer.appendChild(jet);
+            requestAnimationFrame(() => requestAnimationFrame(() => {
+              jet.style.left = `${b.x}%`; jet.style.top = `${b.y}%`;
+              jet.style.transform = `translate(-50%, -50%) rotate(${angle}deg) scale(1.3)`;
+            }));
+            setTimeout(() => { jet.remove(); resolve(); }, 680);
+          } catch { resolve(); }
+        });
+      }
+
+      // ================= 3D ANIMAL CHESS SVG =================
+      function renderAnimalChessSvg(piece, color, size = 24) {
+        const crown = (piece === 'queen' || piece === 'king')
+          ? `<path d="M12 10 L15 4 L20 9 L25 4 L28 10 Z" fill="#facc15" stroke="#78350f" stroke-width="1.2"/>` : '';
+        const ears = piece === 'queen'
+          ? `<ellipse cx="14" cy="11" rx="3" ry="7" fill="${color}" stroke="#0f172a" stroke-width="0.9"/><ellipse cx="26" cy="11" rx="3" ry="7" fill="${color}" stroke="#0f172a" stroke-width="0.9"/>`
+          : piece === 'knight'
+            ? `<polygon points="12,13 15,5 20,12" fill="${color}" stroke="#0f172a" stroke-width="0.9"/><polygon points="28,13 25,5 20,12" fill="${color}" stroke="#0f172a" stroke-width="0.9"/>`
+            : `<circle cx="13.5" cy="12.5" r="3" fill="${color}" stroke="#0f172a" stroke-width="0.9"/><circle cx="26.5" cy="12.5" r="3" fill="${color}" stroke="#0f172a" stroke-width="0.9"/>`;
+        return `<svg width="${size}" height="${size}" viewBox="0 0 40 44" aria-hidden="true">
+          <ellipse cx="20" cy="40.5" rx="13" ry="3" fill="rgba(0,0,0,0.45)"/>
+          <path d="M8 38 Q20 33 32 38 L30 41.5 L10 41.5 Z" fill="#eab308" stroke="#78350f" stroke-width="0.9"/>
+          <path d="M13 35.5 L16 23 L24 23 L27 35.5 Z" fill="${color}" stroke="#0f172a" stroke-width="1.2"/>
+          ${ears}<circle cx="20" cy="17.5" r="7.5" fill="${color}" stroke="#0f172a" stroke-width="1.2"/>${crown}
+          <circle cx="17.4" cy="17.5" r="1.4" fill="#fff"/><circle cx="22.6" cy="17.5" r="1.4" fill="#fff"/>
+        </svg>`;
+      }
+
+      // ================= SAVE / CONTINUE LOCK =================
+      function getSavedPayload() {
+        try { const raw = localStorage.getItem(STORAGE_KEY); return raw ? JSON.parse(raw) : null; } catch { return null; }
+      }
+
+      function syncContinueButtons() {
+        const saved = getSavedPayload();
+        const canContinue = Boolean(saved && saved.game && !saved.game.finished);
+        const mainBtn = document.getElementById('continueGameBtn');
+        const topBtn  = document.getElementById('topContinueBtn');
+        const saveBtn = document.getElementById('saveBtn');
+        const meta    = document.getElementById('continueMetaText');
+        if (mainBtn) mainBtn.disabled = !canContinue;
+        if (topBtn)  topBtn.disabled  = !canContinue;
+        if (saveBtn) saveBtn.disabled = Boolean(game && game.finished);
+        if (meta) {
+          if (canContinue) {
+            const p = saved.game.players[saved.game.turnIdx];
+            meta.textContent = `저장됨: ${saved.game.turn}라운드 · ${p ? p.name : ''} 차례`;
+          } else if (saved && saved.game && saved.game.finished) {
+            meta.textContent = '1판이 종료되어 이어하기가 비활성화되었습니다.';
+          } else {
+            meta.textContent = '저장된 진행 데이터가 없습니다.';
+          }
+        }
+      }
+
+      function saveGame(showToast = false) {
+        if (!game) return;
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify({ savedAt: Date.now(), game }));
+          syncContinueButtons();
+          if (showToast) toast('게임이 저장되었습니다.');
+        } catch { if (showToast) toast('저장에 실패했습니다.'); }
+      }
+
+      function continueSavedGame() {
+        const saved = getSavedPayload();
+        if (!saved || !saved.game || saved.game.finished) {
+          toast('이어할 수 있는 진행 중 게임이 없습니다.');
+          syncContinueButtons();
+          return;
+        }
+        game = saved.game;
+        isBusy = false; awaitingFlightClick = false;
+        selectedTileId = game.players[0]?.pos ?? 0;
+        inspectedPlayerId = game.players[0]?.id || 'p0';
+        showGameScreen(); renderAll();
+        toast('저장된 게임을 불러왔습니다.');
+      }
+
+      function goMainScreen() {
+        document.getElementById('gameScreen').style.display = 'none';
+        document.getElementById('mainScreen').style.display = 'flex';
+        syncContinueButtons();
+      }
+
+      function showGameScreen() {
+        document.getElementById('mainScreen').style.display = 'none';
+        document.getElementById('gameScreen').style.display = 'block';
+      }
+
+      // ================= MODAL SYSTEM (SINGLE-SETTLEMENT GUARDED) =================
+      function clearModalTheme() {
+        const card = document.getElementById('modalCard');
+        const particles = document.getElementById('modalParticles');
+        if (card) card.className = 'modal-card';
+        if (particles) particles.innerHTML = '';
+      }
+
+      function applyModalTheme(theme) {
+        clearModalTheme();
+        const card = document.getElementById('modalCard');
+        const particles = document.getElementById('modalParticles');
+        if (card && theme) card.classList.add(`theme-${theme}`);
+        const iconsMap = {
+          toll_gain: ['💰', '✨', '🪙', '🎉'], toll_pay: ['💸', '😭', '💢', '⚡'],
+          buy: ['🏙️', '🚩', '✨', '💎'], upgrade: ['🏗️', '⭐', '👑', '✨'],
+          key: ['🔑', '✨', '🃏', '🌟'], flight: ['✈️', '☁️', '✨', '🌍'],
+          bankrupt: ['💀', '🌧️', '🥀', '💣'], victory: ['🏆', '🎊', '👑', '✨']
+        };
+        const icons = iconsMap[theme];
+        if (particles && icons) {
+          particles.innerHTML = Array.from({ length: 10 }, (_, i) =>
+            `<span class="t-particle" style="left:${6 + ((i * 9.3) % 86)}%;animation-delay:${(i * 0.17).toFixed(2)}s;">${icons[i % icons.length]}</span>`
+          ).join('');
+        }
+      }
+
+      function openModalBackdrop() {
+        const b = document.getElementById('modalBackdrop');
+        if (!b) return;
+        b.classList.add('open'); b.style.display = 'flex'; b.style.pointerEvents = 'auto';
+      }
+
+      function closeModal() {
+        const b = document.getElementById('modalBackdrop');
+        if (b) { b.classList.remove('open'); b.style.display = 'none'; b.style.pointerEvents = 'none'; }
+        clearModalTheme();
+        if (modalResolve) { const r = modalResolve; modalResolve = null; try { r(false); } catch {} }
+      }
+
+      function showThemedModal({ theme = '', title = '알림', badge = '', flip = false, bigNum = '', bigNumDanger = false, bodyHtml = '', actor = null, quote = '', buttons = [{ label: '확인', cls: 'gold', value: true }] }) {
+        return new Promise(resolve => {
+          let settled = false;
+          const finish = val => {
+            if (settled) return;
+            settled = true; modalResolve = null;
+            const b = document.getElementById('modalBackdrop');
+            if (b) { b.classList.remove('open'); b.style.display = 'none'; b.style.pointerEvents = 'none'; }
+            clearModalTheme(); resolve(val);
+          };
+          modalResolve = finish;
+          try {
+            applyModalTheme(theme);
+            document.getElementById('modalTitle').textContent = title;
+            const list = WITTY_QUOTES[theme];
+            const qText = quote || (list ? list[Math.floor(Math.random() * list.length)] : '');
+            const heroHtml = badge
+              ? `<div class="themed-hero"><div class="themed-badge ${flip ? 'flip' : ''}">${badge}</div>${bigNum ? `<div class="themed-big-num ${bigNumDanger ? 'danger' : ''}">${bigNum}</div>` : ''}</div>` : '';
+            const quoteHtml = (actor && qText)
+              ? `<div class="comic-quote-row">${renderAnimalChessSvg(actor.piece, actor.color, 34)}<div class="comic-bubble"><div style="font-size:11px;color:#cbd5e1;margin-bottom:2px;">${actor.name}</div>${qText}</div></div>`
+              : (qText ? `<div class="comic-quote-row"><div class="comic-bubble">${qText}</div></div>` : '');
+            document.getElementById('modalBody').innerHTML = `${heroHtml}${bodyHtml}${quoteHtml}`;
+            const act = document.getElementById('modalActions');
+            act.innerHTML = '';
+            buttons.forEach(b => {
+              const btn = document.createElement('button');
+              btn.type = 'button'; btn.className = `btn-action ${b.cls || ''}`; btn.textContent = b.label;
+              if (b.disabled) btn.disabled = true;
+              btn.addEventListener('click', () => finish(b.value));
+              act.appendChild(btn);
+            });
+            openModalBackdrop();
+          } catch { finish(false); }
+        });
+      }
+
+      // ================= SETUP MODAL (2-8 PLAYERS, 10 ANIMAL PIECES) =================
+      function openSetupModal() {
+        let playerName = '찬미';
+        let selectedPieceId = 'rabbit';
+        let aiCount = 3;
+        let startCash = 300;
+        let salary = 20;
+        let maxRounds = 40;
+
+        const renderSetup = () => {
+          const body = document.getElementById('modalBody');
+          if (!body) return;
+          body.innerHTML = `
+            <div style="display:grid;gap:12px;">
+              <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+                <div>
+                  <label style="font-size:12px;font-weight:800;color:var(--gold);display:block;margin-bottom:4px;">플레이어 이름</label>
+                  <input type="text" id="setupName" class="setup-input" style="width:100%;" value="${playerName}" maxlength="8" />
+                </div>
+                <div>
+                  <label style="font-size:12px;font-weight:800;color:var(--gold);display:block;margin-bottom:4px;">AI 상대 인원 (총 2~8인)</label>
+                  <select id="setupAiCount" class="settings-select" style="width:100%;">
+                    ${[1,2,3,4,5,6,7].map(n => `<option value="${n}" ${aiCount === n ? 'selected' : ''}>AI ${n}명 (총 ${n + 1}인)</option>`).join('')}
+                  </select>
+                </div>
+              </div>
+              <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;">
+                <div>
+                  <label style="font-size:11.5px;color:var(--muted);display:block;margin-bottom:3px;">시작 자금</label>
+                  <select id="setupCash" class="settings-select" style="width:100%;">
+                    ${[200,300,500].map(c => `<option value="${c}" ${startCash === c ? 'selected' : ''}>${c}만</option>`).join('')}
+                  </select>
+                </div>
+                <div>
+                  <label style="font-size:11.5px;color:var(--muted);display:block;margin-bottom:3px;">출발 월급</label>
+                  <select id="setupSalary" class="settings-select" style="width:100%;">
+                    ${[20,30,40].map(s => `<option value="${s}" ${salary === s ? 'selected' : ''}>+${s}만</option>`).join('')}
+                  </select>
+                </div>
+                <div>
+                  <label style="font-size:11.5px;color:var(--muted);display:block;margin-bottom:3px;">최대 라운드</label>
+                  <select id="setupRounds" class="settings-select" style="width:100%;">
+                    ${[25,40,60].map(r => `<option value="${r}" ${maxRounds === r ? 'selected' : ''}>${r}라운드</option>`).join('')}
+                  </select>
+                </div>
+              </div>
+              <div>
+                <div style="font-weight:800;color:var(--gold);font-size:12.5px;margin-bottom:6px;">내 3D 동물 체스말 선택 (10종)</div>
+                <div class="char-grid">
+                  ${ANIMAL_PIECES.map(a => `
+                    <button type="button" class="char-pick ${selectedPieceId === a.id ? 'selected' : ''}" data-pick-animal="${a.id}">
+                      ${renderAnimalChessSvg(a.piece, a.color, 28)}
+                      <b>${a.icon} ${a.name}</b>
+                    </button>
+                  `).join('')}
+                </div>
+              </div>
+            </div>
+          `;
+          body.querySelector('#setupName')?.addEventListener('input', e => { playerName = e.target.value; });
+          body.querySelector('#setupAiCount')?.addEventListener('change', e => { aiCount = Number(e.target.value); });
+          body.querySelector('#setupCash')?.addEventListener('change', e => { startCash = Number(e.target.value); });
+          body.querySelector('#setupSalary')?.addEventListener('change', e => { salary = Number(e.target.value); });
+          body.querySelector('#setupRounds')?.addEventListener('change', e => { maxRounds = Number(e.target.value); });
+          body.querySelectorAll('[data-pick-animal]').forEach(btn => btn.addEventListener('click', () => { selectedPieceId = btn.dataset.pickAnimal; renderSetup(); }));
+        };
+
+        clearModalTheme();
+        document.getElementById('modalTitle').textContent = '✨ 새 게임 설정';
+        renderSetup();
+        document.getElementById('modalActions').innerHTML = `
+          <button type="button" class="btn-action" id="cancelSetupBtn">취소</button>
+          <button type="button" class="btn-action gold" id="confirmSetupBtn">🚀 게임 시작</button>
+        `;
+        document.getElementById('cancelSetupBtn').addEventListener('click', closeModal);
+        document.getElementById('confirmSetupBtn').addEventListener('click', () => {
+          closeModal();
+          startNewGame({ name: (playerName || '플레이어').trim(), pieceId: selectedPieceId, aiCount, startCash, salary, maxRounds });
+        });
+        openModalBackdrop();
+      }
+
+      function ensurePlayerStat(player) {
+        if (!player || !player.name) return;
+        if (!careerStats.byPlayer) careerStats.byPlayer = {};
+        if (!careerStats.byPlayer[player.name]) {
+          careerStats.byPlayer[player.name] = {
+            name: player.name,
+            color: player.color || '#38bdf8',
+            games: 0,
+            wins: 0,
+            tollPaid: 0,
+            tollRecv: 0
+          };
+        }
+        careerStats.byPlayer[player.name].color = player.color || careerStats.byPlayer[player.name].color;
+        careerStats.byPlayer[player.name].games += 1;
+      }
+
+      function startNewGame({ name, pieceId, aiCount, startCash, salary, maxRounds }) {
+        SoundEngine.ensure();
+        if (settings.bgm && !SoundEngine.isRunning()) SoundEngine.startBgm();
+        const myAnimal = ANIMAL_PIECES.find(a => a.id === pieceId) || ANIMAL_PIECES[0];
+        const aiAnimals = ANIMAL_PIECES.filter(a => a.id !== myAnimal.id).sort(() => Math.random() - 0.5).slice(0, aiCount);
+
+        const players = [
+          { id: 'p0', name, short: name.slice(0, 3), charId: myAnimal.id, isHuman: true, piece: myAnimal.piece, color: myAnimal.color, cash: startCash, pos: 0, jailTurns: 0, worldPass: false, angelCard: 0, escapeCard: 0, bankrupt: false, tollPaid: 0, tollRecv: 0 },
+          ...aiAnimals.map((a, i) => ({
+            id: `p${i + 1}`, name: AI_NAMES[i % AI_NAMES.length], short: AI_NAMES[i % AI_NAMES.length].slice(0, 2),
+            charId: a.id, isHuman: false, piece: a.piece, color: a.color, cash: startCash, pos: 0, jailTurns: 0, worldPass: false, angelCard: 0, escapeCard: 0, bankrupt: false, tollPaid: 0, tollRecv: 0
+          }))
+        ];
+
+        game = {
+          turn: 1, maxRounds, salary, turnIdx: 0, fund: 20, dice: [4, 6], finished: false, countedInStats: false,
+          players, tiles: TILES.map(t => ({ ...t, ownerId: null, level: 0, festival: false })),
+          tollHistory: [], logs: [`${name}님과 AI ${aiCount}명이 40칸 로열 월드 투어를 시작합니다!`]
+        };
+        selectedTileId = 0; inspectedPlayerId = 'p0'; isBusy = false; awaitingFlightClick = false;
+        careerStats.gamesPlayed += 1;
+        players.forEach(p => ensurePlayerStat(p));
+        saveStats(); saveGame(false);
+        showGameScreen(); renderAll();
+      }
+
+      // ================= CORE GAME MECHANICS =================
+      function getSpeedFactor() { return (SPEEDS.find(x => x.mult === settings.speedMult) || SPEEDS[2]).factor; }
+      const sleep = ms => new Promise(r => setTimeout(r, Math.round(ms * getSpeedFactor())));
+      function addLog(text) { if (!game) return; game.logs.unshift(`[${game.turn}R] ${text}`); if (game.logs.length > 90) game.logs.pop(); }
+
+      function hasContinentMonopoly(ownerId, continent) {
+        if (!ownerId || !continent || continent === 'special' || continent === 'resort') return false;
+        const group = game.tiles.filter(t => t.kind === 'city' && t.continent === continent);
+        return group.length > 0 && group.every(t => t.ownerId === ownerId);
+      }
+
+      function getResortChainMult(ownerId) {
+        if (!ownerId) return 1;
+        const count = game.tiles.filter(t => t.kind === 'resort' && t.ownerId === ownerId).length;
+        return RESORT_CHAIN_MULTS[Math.max(0, Math.min(3, count - 1))] || 1;
+      }
+
+      function calcBaseToll(price) { return Math.max(4, Math.round(price * 0.35)); }
+
+      function calcToll(tile) {
+        if (tile.kind === 'resort') return Math.round(tile.price * 0.4) * getResortChainMult(tile.ownerId) * (tile.festival ? 2 : 1);
+        const base = Math.round(calcBaseToll(tile.price) * (LEVEL_MULTS[tile.level] || 1));
+        return base * (hasContinentMonopoly(tile.ownerId, tile.continent) ? 2 : 1) * (tile.festival ? 2 : 1);
+      }
+
+      function calcRefund(tile) { return Math.round((tile.price + tile.level * tile.price * 0.5) * 0.7); }
+      function getNetWorth(p) { return p.cash + game.tiles.filter(t => t.ownerId === p.id).reduce((s, t) => s + calcRefund(t), 0); }
+
+      function awardStartSalary(p, reason = '출발지 통과') {
+        const sal = game.salary || 20;
+        p.cash += sal;
+        SoundEngine.play('salary');
+        spawnBoardPopup(0, `+${sal}만 월급 획득!`, 'gold');
+        burstParticles('coin', 24);
+        addLog(`💰 ${p.name} ${reason} — 출발지를 지나쳐 월급 +${sal}만을 받았습니다!`);
+      }
+
+      // UPGRADE #1: Unified destination movement with Pass-Start Salary Rule
+      async function movePlayerToTile(p, targetIndex, { clockwise = true, reason = '이동', useJet = false } = {}) {
+        const oldPos = p.pos;
+        if (clockwise) {
+          let steps = (targetIndex - oldPos + 40) % 40;
+          if (steps === 0 && targetIndex === 0) steps = 40;
+          const crossesStart = oldPos + steps >= 40;
+
+          if (useJet) {
+            SoundEngine.play('flight');
+            await animateJetFlight(oldPos, targetIndex);
+            p.pos = targetIndex;
+            renderBoard(p.id);
+            spawnShockwave(targetIndex, 'cyan');
+            if (crossesStart) awardStartSalary(p, reason);
+            await sleep(220);
+            return crossesStart;
+          } else {
+            let paidSalary = false;
+            for (let i = 0; i < steps; i++) {
+              const prev = p.pos;
+              p.pos = (p.pos + 1) % 40;
+              if (!paidSalary && (prev > p.pos || p.pos === 0)) {
+                paidSalary = true;
+                awardStartSalary(p, reason);
+              }
+              SoundEngine.play('hop', i);
+              renderBoard(p.id);
+              await sleep(95);
+            }
+            spawnShockwave(p.pos);
+            return paidSalary;
+          }
+        } else {
+          // Counter-clockwise (e.g., 뒤로 3칸) — NO salary
+          const steps = (oldPos - targetIndex + 40) % 40;
+          for (let i = 0; i < steps; i++) {
+            p.pos = (p.pos - 1 + 40) % 40;
+            SoundEngine.play('hop', i);
+            renderBoard(p.id);
+            await sleep(140);
+          }
+          spawnShockwave(p.pos);
+          return false;
+        }
+      }
+
+      async function onRollButtonClick() {
+        SoundEngine.ensure();
+        if (settings.bgm && !SoundEngine.isRunning()) SoundEngine.startBgm();
+        if (!game || game.finished || isBusy) return;
+        const p = game.players[game.turnIdx];
+        if (!p || !p.isHuman || p.bankrupt) return;
+        await executeTurn(p);
+      }
+
+      async function executeTurn(p) {
+        isBusy = true;
+        renderAll();
+        try {
+          if (p.worldPass) {
+            p.worldPass = false;
+            const targetId = p.isHuman ? await chooseWorldTravelTarget(p) : pickAiFlightTarget();
+            await movePlayerToTile(p, targetId, { clockwise: true, reason: '세계여행', useJet: true });
+            await resolveTile(p, game.tiles[p.pos], false);
+          } else {
+            let escapedByBailout = false;
+            if (p.jailTurns > 0) {
+              if (p.escapeCard > 0) {
+                p.escapeCard -= 1; p.jailTurns = 0; escapedByBailout = true;
+                SoundEngine.play('island');
+                spawnBoardPopup(10, '🗝️ 탈출권 사용!', 'cyan');
+                addLog(`🗝️ ${p.name} 무인도 탈출권으로 즉시 탈출!`);
+              } else if (p.isHuman) {
+                const canAfford = getNetWorth(p) >= ISLAND_BAILOUT_FEE;
+                const choice = await showThemedModal({
+                  theme: 'key', title: '🏝️ 무인도 탈출 선택', badge: '🏝️', bigNum: `탈출비 ${ISLAND_BAILOUT_FEE}만`,
+                  bodyHtml: `<p style="text-align:center;line-height:1.55;">현재 <b>${p.jailTurns}턴</b> 대기 중입니다.<br/>탈출비 <b>${ISLAND_BAILOUT_FEE}만</b>을 내고 즉시 탈출하거나 주사위 더블에 도전하세요!</p>`,
+                  actor: p,
+                  buttons: [
+                    { label: '🎲 주사위 더블 도전', value: 'dice' },
+                    { label: `💸 ${ISLAND_BAILOUT_FEE}만 내고 즉시 탈출`, cls: 'gold', value: 'bailout', disabled: !canAfford }
+                  ]
+                });
+                if (choice === 'bailout') {
+                  if (p.cash < ISLAND_BAILOUT_FEE) {
+                    const ok = await liquidateForPayment(p, ISLAND_BAILOUT_FEE, '무인도 즉시 탈출비');
+                    if (!ok) { p.bankrupt = true; return; }
+                  }
+                  p.cash -= ISLAND_BAILOUT_FEE; game.fund += ISLAND_BAILOUT_FEE; p.jailTurns = 0; escapedByBailout = true;
+                  SoundEngine.play('island'); spawnBoardPopup(10, '🏝️ 즉시 탈출!', 'cyan');
+                  addLog(`🏝️ ${p.name} 탈출비 ${ISLAND_BAILOUT_FEE}만 납부 후 즉시 탈출!`);
+                }
+              } else if (p.cash >= ISLAND_BAILOUT_FEE + 60) {
+                p.cash -= ISLAND_BAILOUT_FEE; game.fund += ISLAND_BAILOUT_FEE; p.jailTurns = 0; escapedByBailout = true;
+                SoundEngine.play('island');
+                addLog(`🏝️ ${p.name} 탈출비 ${ISLAND_BAILOUT_FEE}만 납부 후 탈출!`);
+              }
+            }
+
+            const d1 = 1 + Math.floor(Math.random() * 6);
+            const d2 = 1 + Math.floor(Math.random() * 6);
+            game.dice = [d1, d2];
+            SoundEngine.play('dice');
+            const die1El = document.getElementById('die1'), die2El = document.getElementById('die2');
+            die1El.classList.remove('double-glow'); die2El.classList.remove('double-glow');
+            die1El.classList.add('rolling'); die2El.classList.add('rolling');
+            await sleep(360);
+            die1El.classList.remove('rolling'); die2El.classList.remove('rolling');
+            renderDice();
+
+            const isDouble = d1 === d2;
+            const dblChip = document.getElementById('hubDoubleChip');
+            if (dblChip) dblChip.textContent = isDouble ? `✨ DOUBLE (${d1}+${d2})` : `🎲 합계 ${d1 + d2}`;
+            if (isDouble) {
+              die1El.classList.add('double-glow'); die2El.classList.add('double-glow');
+              SoundEngine.play('double');
+              spawnBoardPopup(p.pos, `✨ DOUBLE (${d1}+${d2})!`, 'gold');
+            }
+
+            if (p.jailTurns > 0 && !escapedByBailout) {
+              if (isDouble) {
+                p.jailTurns = 0; SoundEngine.play('island');
+                addLog(`${p.name} 더블(${d1}+${d2})로 무인도 탈출!`);
+              } else {
+                p.jailTurns -= 1;
+                addLog(`${p.name} 무인도 대기 (${p.jailTurns}턴 남음)`);
+                await sleep(380);
+                advanceTurn();
+                return;
+              }
+            }
+
+            const steps = d1 + d2;
+            for (let i = 0; i < steps; i++) {
+              const prev = p.pos;
+              p.pos = (p.pos + 1) % 40;
+              if (prev > p.pos) awardStartSalary(p, '주사위 이동');
+              SoundEngine.play('hop', i);
+              renderBoard(p.id);
+              await sleep(140);
+            }
+            spawnShockwave(p.pos);
+            await resolveTile(p, game.tiles[p.pos], isDouble);
+          }
+          checkVictory();
+          if (!game.finished) advanceTurn();
+        } finally {
+          isBusy = false;
+          saveGame(false);
+          renderAll();
+          if (game && !game.finished && !game.players[game.turnIdx].isHuman) {
+            setTimeout(() => { if (game && !game.finished && !isBusy) executeTurn(game.players[game.turnIdx]); }, Math.round(560 * getSpeedFactor()));
+          }
+        }
+      }
+
+      function pickAiFlightTarget() {
+        const empty = game.tiles.filter(t => (t.kind === 'city' || t.kind === 'resort') && t.ownerId === null);
+        return empty.length ? empty[Math.floor(Math.random() * empty.length)].id : 39;
+      }
+
+      function chooseWorldTravelTarget(p) {
+        const options = game.tiles.filter(t => t.id !== p.pos);
+        return new Promise(resolve => {
+          awaitingFlightClick = true;
+          flightResolve = destId => {
+            awaitingFlightClick = false; flightResolve = null;
+            const b = document.getElementById('modalBackdrop');
+            if (b) { b.classList.remove('open'); b.style.display = 'none'; b.style.pointerEvents = 'none'; }
+            clearModalTheme(); renderBoard(); resolve(destId);
+          };
+          renderBoard();
+          document.getElementById('boardViewport')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+
+          applyModalTheme('flight');
+          document.getElementById('modalTitle').textContent = '✨ 세계여행 — 목적지 선택';
+          document.getElementById('modalBody').innerHTML = `
+            <div class="themed-hero"><div class="themed-badge flip">✈️</div></div>
+            <p style="font-size:13px;color:#bae6fd;text-align:center;font-weight:700;">반짝이는 게임판 칸을 직접 클릭하거나 아래 목록에서 선택하세요! (출발지 경유 시 월급 +${game.salary}만)</p>
+            <div style="max-height:220px;overflow-y:auto;display:flex;flex-wrap:wrap;gap:5px;justify-content:center;">
+              ${options.map(t => `<button type="button" class="btn-mini active" data-dest="${t.id}">${t.id}. ${t.name}</button>`).join('')}
+            </div>
+          `;
+          document.getElementById('modalActions').innerHTML = `<button type="button" class="btn-action gold" id="pickOnBoardBtn">✨ 보드에서 직접 고르기</button>`;
+          openModalBackdrop();
+          document.getElementById('pickOnBoardBtn')?.addEventListener('click', () => {
+            const b = document.getElementById('modalBackdrop');
+            if (b) { b.classList.remove('open'); b.style.display = 'none'; b.style.pointerEvents = 'none'; }
+            clearModalTheme(); toast('반짝이는 보드 칸을 눌러 목적지를 선택하세요!');
+          });
+          document.querySelectorAll('[data-dest]').forEach(btn => btn.addEventListener('click', () => flightResolve && flightResolve(Number(btn.dataset.dest))));
+        });
+      }
+
+      async function resolveTile(p, tile, isDouble) {
+        selectedTileId = tile.id;
+        if (tile.id === 10) {
+          p.jailTurns = 2; SoundEngine.play('island');
+          addLog(`${p.name} 무인도 도착! (탈출비 ${ISLAND_BAILOUT_FEE}만 또는 2턴 대기)`);
+          return;
+        }
+        if (tile.id === 20) {
+          if (game.fund > 0) {
+            const got = game.fund; p.cash += got; game.fund = 0;
+            SoundEngine.play('tollGain'); burstParticles('coin', 28);
+            spawnBoardPopup(20, `+${got}만 기금!`, 'gold');
+            addLog(`${p.name} 사회복지기금 +${got}만 전액 수령!`);
+            if (p.isHuman) await showThemedModal({ theme: 'toll_gain', title: '🏛️ 사회복지기금 수령!', badge: '💰', bigNum: `+${got}만`, bodyHtml: `<p style="text-align:center;">적립된 기금을 모두 받았습니다!</p>`, actor: p });
+          }
+          return;
+        }
+        if (tile.id === 30) {
+          p.worldPass = true; SoundEngine.play('flight');
+          spawnBoardPopup(30, '✈️ 세계여행 획득!', 'cyan');
+          addLog(`${p.name} 세계여행 승강장 도착! 다음 턴 원하는 칸으로 비행!`);
+          return;
+        }
+        if (tile.kind === 'tax' || tile.kind === 'donate') {
+          await payAmount(p, null, tile.amount, tile.fullName, true);
+          return;
+        }
+        if (tile.kind === 'key') {
+          await drawGoldenKey(p);
+          return;
+        }
+        if (tile.kind === 'city' || tile.kind === 'resort') {
+          if (tile.ownerId === null) {
+            const canAfford = p.cash >= tile.price;
+            const afterCash = p.cash - tile.price;
+            const wantBuy = p.isHuman
+              ? await showThemedModal({
+                  theme: 'buy', title: `🏙️ ${tile.fullName} 매입`, badge: tile.kind === 'resort' ? '🏝️' : '🏙️',
+                  bigNum: `${tile.price}만`, bigNumDanger: !canAfford,
+                  bodyHtml: `
+                    <div class="landmark-preview-frame">${getTileIllustrationSVG(tile)}</div>
+                    <div style="text-align:center;line-height:1.65;font-size:13.5px;">
+                      <div>현재 잔액: <b>${p.cash}만</b> · 필요 비용: <b>${tile.price}만</b></div>
+                      <div>결제 후 잔액: <b style="color:${canAfford ? '#4ade80' : '#f87171'};">${afterCash}만</b></div>
+                      ${!canAfford ? `<div class="chip danger" style="margin-top:8px;padding:5px 12px;font-size:12px;">⚠️ 잔액이 부족합니다! (부족액: ${tile.price - p.cash}만)</div>` : ''}
+                    </div>
+                  `,
+                  actor: p,
+                  buttons: [
+                    { label: '패스', value: false },
+                    { label: '매입하기', cls: 'gold', value: true, disabled: !canAfford }
+                  ]
+                })
+              : p.cash >= tile.price + 35;
+
+            if (wantBuy && p.cash >= tile.price) {
+              p.cash -= tile.price; tile.ownerId = p.id;
+              SoundEngine.play('buy'); spawnShockwave(tile.id);
+              spawnBoardPopup(tile.id, `🚩 ${tile.name} 매입!`, 'ok');
+              if (hasContinentMonopoly(p.id, tile.continent)) {
+                burstParticles('confetti', 34);
+                spawnBoardPopup(tile.id, '🔥 2X 독점 완성!', 'gold');
+              }
+              addLog(`${p.name}이(가) ${tile.name} 매입 (-${tile.price}만)`);
+            }
+          } else if (tile.ownerId === p.id && tile.kind === 'city' && tile.level < 4) {
+            const cost = Math.round(tile.price * 0.5);
+            const canAfford = p.cash >= cost;
+            const afterCash = p.cash - cost;
+            const beforeToll = calcToll(tile);
+            const afterToll = Math.round(calcBaseToll(tile.price) * LEVEL_MULTS[tile.level + 1]) * (hasContinentMonopoly(p.id, tile.continent) ? 2 : 1) * (tile.festival ? 2 : 1);
+            const wantUp = p.isHuman
+              ? await showThemedModal({
+                  theme: 'upgrade', title: `🏗️ ${tile.name} 건물 강화`, badge: '🏗️',
+                  bigNum: `${LEVEL_NAMES[tile.level]} → ${LEVEL_NAMES[tile.level + 1]}`, bigNumDanger: !canAfford,
+                  bodyHtml: `
+                    <div class="landmark-preview-frame">${getTileIllustrationSVG(tile)}</div>
+                    <div style="text-align:center;line-height:1.65;font-size:13.5px;">
+                      <div>현재 잔액: <b>${p.cash}만</b> · 필요 비용: <b>${cost}만</b></div>
+                      <div>결제 후 잔액: <b style="color:${canAfford ? '#4ade80' : '#f87171'};">${afterCash}만</b></div>
+                      <div>통행료: <b>${beforeToll}만 → ${afterToll}만</b></div>
+                      ${!canAfford ? `<div class="chip danger" style="margin-top:8px;padding:5px 12px;font-size:12px;">⚠️ 잔액이 부족합니다! (부족액: ${cost - p.cash}만)</div>` : ''}
+                    </div>
+                  `,
+                  actor: p,
+                  buttons: [
+                    { label: '유지', value: false },
+                    { label: '강화하기', cls: 'gold', value: true, disabled: !canAfford }
+                  ]
+                })
+              : p.cash >= cost + 45;
+
+            if (wantUp && p.cash >= cost) {
+              p.cash -= cost; tile.level += 1;
+              SoundEngine.play(tile.level === 4 ? 'landmark' : 'upgrade');
+              spawnShockwave(tile.id, 'cyan');
+              if (tile.level === 4) { burstParticles('confetti', 30); spawnBoardPopup(tile.id, '🏰 랜드마크 완성!', 'gold'); }
+              else spawnBoardPopup(tile.id, `🏗️ ${LEVEL_NAMES[tile.level]}!`, 'cyan');
+              addLog(`${p.name}이(가) ${tile.name} ${LEVEL_NAMES[tile.level]} 강화!`);
+            }
+          } else if (tile.ownerId !== p.id) {
+            const owner = game.players.find(x => x.id === tile.ownerId);
+            if (owner && !owner.bankrupt) {
+              if (p.angelCard > 0) {
+                p.angelCard -= 1; SoundEngine.play('double');
+                spawnBoardPopup(tile.id, '👼 통행료 면제!', 'cyan');
+                addLog(`👼 ${p.name} 천사 면제권으로 ${tile.name} 통행료 면제!`);
+              } else {
+                await payAmount(p, owner, calcToll(tile), `${tile.name} 통행료`);
+              }
+            }
+          }
+        }
+        if (isDouble && !p.bankrupt && p.jailTurns === 0) {
+          addLog(`${p.name} 더블! 보너스 굴림`);
+          await executeTurn(p);
+        }
+      }
+
+      async function drawGoldenKey(p) {
+        const card = GOLDEN_KEYS[Math.floor(Math.random() * GOLDEN_KEYS.length)];
+        let resText = card.desc;
+        SoundEngine.play('key');
+
+        if (card.id === 'dividend') {
+          p.cash += 30; SoundEngine.play('tollGain'); burstParticles('coin', 20);
+          spawnBoardPopup(p.pos, '+30만 배당금!', 'gold'); resText = '+30만 로열 배당금 수령!';
+        } else if (card.id === 'subsidy') {
+          p.cash += 25; SoundEngine.play('tollGain');
+          spawnBoardPopup(p.pos, '+25만 지원금!', 'ok'); resText = '+25만 매입 지원금 수령!';
+        } else if (card.id === 'angel') {
+          p.angelCard += 1; resText = '천사 통행료 면제권 1장 보관!';
+        } else if (card.id === 'escape_card') {
+          p.escapeCard += 1; resText = '무인도 탈출권 1장 보관!';
+        } else if (card.id === 'repair') {
+          const totalLv = game.tiles.filter(t => t.ownerId === p.id).reduce((s, t) => s + t.level, 0);
+          const fee = totalLv * 4;
+          if (fee > 0) await payAmount(p, null, fee, '건물 보수비', true);
+          resText = `건물 보수비 ${fee}만 정산.`;
+        } else if (card.id === 'festival') {
+          const owned = game.tiles.filter(t => t.ownerId === p.id && (t.kind === 'city' || t.kind === 'resort'));
+          if (owned.length) {
+            let chosen = owned[Math.floor(Math.random() * owned.length)];
+            if (p.isHuman) {
+              chosen = await new Promise(resolve => {
+                applyModalTheme('key');
+                document.getElementById('modalTitle').textContent = `🎉 세계 관광 축제 — 도시 선택`;
+                document.getElementById('modalBody').innerHTML = `
+                  <div class="themed-hero"><div class="themed-badge flip">🎉</div></div>
+                  <p style="text-align:center;font-size:13px;color:#fde047;margin-bottom:10px;">축제를 개최할 보유 도시를 선택하거나 랜덤으로 지정하세요! (통행료 2배)</p>
+                  <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:7px;max-height:240px;overflow-y:auto;">
+                    ${owned.map(t => `<button type="button" class="char-pick" data-fest-tile="${t.id}"><span style="font-size:20px;">${t.icon || '🏙️'}</span><b>${t.name}</b><span style="color:var(--muted);font-size:11px;">${LEVEL_NAMES[t.level]} · ${calcToll(t)}만</span></button>`).join('')}
+                  </div>
+                `;
+                document.getElementById('modalActions').innerHTML = `<button type="button" class="btn-action gold" id="festRandomBtn">🎲 랜덤 선택</button>`;
+                openModalBackdrop();
+                const pick = tObj => {
+                  const b = document.getElementById('modalBackdrop');
+                  if (b) { b.classList.remove('open'); b.style.display = 'none'; b.style.pointerEvents = 'none'; }
+                  clearModalTheme(); resolve(tObj);
+                };
+                document.querySelectorAll('[data-fest-tile]').forEach(btn => btn.addEventListener('click', () => pick(game.tiles.find(x => x.id === Number(btn.dataset.festTile)) || chosen)));
+                document.getElementById('festRandomBtn')?.addEventListener('click', () => pick(owned[Math.floor(Math.random() * owned.length)]));
+              });
+            }
+            chosen.festival = true; spawnShockwave(chosen.id);
+            resText = `${chosen.name} 관광 축제 발동 (통행료 2배)!`;
+          } else resText = '보유 도시가 없어 축제가 무산되었습니다.';
+        }
+
+        await showThemedModal({
+          theme: 'key', title: `🔑 황금열쇠 — ${p.name}: ${card.title}`, badge: card.icon, flip: true,
+          bodyHtml: `<p style="text-align:center;line-height:1.5;">${card.desc}</p><div style="text-align:center;margin-top:8px;"><span class="chip gold">${resText}</span></div>`,
+          actor: p
+        });
+
+        // Clockwise Golden Key destination cards (ALL check & award Pass-Start Salary!)
+        if (card.id === 'start_go') {
+          await movePlayerToTile(p, 0, { clockwise: true, reason: '황금열쇠(출발지 이동)', useJet: true });
+        } else if (card.id === 'world_go') {
+          await movePlayerToTile(p, 30, { clockwise: true, reason: '황금열쇠(세계여행 이동)', useJet: true });
+          p.worldPass = true;
+        } else if (card.id === 'island_go') {
+          await movePlayerToTile(p, 10, { clockwise: true, reason: '황금열쇠(무인도 이동)', useJet: true });
+          p.jailTurns = 2; SoundEngine.play('island');
+        } else if (card.id === 'fund_go') {
+          await movePlayerToTile(p, 20, { clockwise: true, reason: '황금열쇠(사회복지기금)', useJet: true });
+          await resolveTile(p, game.tiles[20], false);
+        } else if (card.id === 'seoul_vip') {
+          await movePlayerToTile(p, 39, { clockwise: true, reason: '황금열쇠(서울 VIP 직행)', useJet: true });
+          const seoul = game.tiles[39];
+          if (seoul.ownerId === p.id) addLog(`${p.name} 서울 VIP 직행 — 본인 소유 면제!`);
+          else await resolveTile(p, seoul, false);
+        } else if (card.id === 'back3') {
+          // Counter-clockwise, NO salary, full landing settlement
+          const dest = (p.pos - 3 + 40) % 40;
+          await movePlayerToTile(p, dest, { clockwise: false, reason: '뒤로 3칸' });
+          await resolveTile(p, game.tiles[p.pos], false);
+        }
+      }
+
+      async function payAmount(payer, receiver, amount, reason, toFund = false) {
+        if (amount <= 0) return;
+        if (payer.cash < amount) {
+          const ok = await liquidateForPayment(payer, amount, reason);
+          if (!ok) {
+            payer.bankrupt = true;
+            const liquidated = [];
+            game.tiles.forEach(t => { if (t.ownerId === payer.id) { liquidated.push(t.name); t.ownerId = null; t.level = 0; t.festival = false; } });
+            addLog(`💀 ${payer.name} 파산! (청산: ${liquidated.join(', ') || '없음'})`);
+            SoundEngine.play('bankrupt'); triggerBoardShake();
+            await showThemedModal({ theme: 'bankrupt', title: `💀 ${payer.name} 파산 선언`, badge: '💀', bodyHtml: `<p style="text-align:center;">사유: <b>${reason}</b><br/>청산 도시: <b>${liquidated.length}곳</b></p>`, actor: payer });
+            return;
+          }
+        }
+        const actual = Math.min(payer.cash, amount);
+        payer.cash -= actual; payer.tollPaid += actual;
+        careerStats.totalTollPaid += actual;
+        if (careerStats.byPlayer && careerStats.byPlayer[payer.name]) {
+          careerStats.byPlayer[payer.name].tollPaid += actual;
+        }
+
+        if (receiver) {
+          receiver.cash += actual; receiver.tollRecv += actual;
+          careerStats.totalTollReceived += actual;
+          if (careerStats.byPlayer && careerStats.byPlayer[receiver.name]) {
+            careerStats.byPlayer[receiver.name].tollRecv += actual;
+          }
+          const tileObj = game.tiles[payer.pos];
+          careerStats.cityTolls[tileObj.name] = (careerStats.cityTolls[tileObj.name] || 0) + actual;
+          game.tollHistory.unshift({ turn: game.turn, tileId: payer.pos, tileName: tileObj.name, payerName: payer.name, receiverName: receiver.name, amount: actual });
+        } else if (toFund) game.fund += actual;
+        saveStats();
+
+        if (payer.isHuman) {
+          SoundEngine.play('tollPay');
+          spawnBoardPopup(payer.pos, `-${actual}만`, 'danger');
+          if (actual >= 40) triggerBoardShake();
+          await showThemedModal({ theme: 'toll_pay', title: '💸 통행료·비용 지불', badge: '💸', bigNum: `-${actual}만`, bigNumDanger: true, bodyHtml: `<p style="text-align:center;"><b>${reason}</b>으로 <b>${actual}만</b>을 지불했습니다.<br/>남은 잔액: <b>${payer.cash}만</b></p>`, actor: payer });
+        } else if (receiver && receiver.isHuman) {
+          SoundEngine.play('tollGain');
+          spawnBoardPopup(payer.pos, `+${actual}만 징수!`, 'gold');
+          if (actual >= 30) burstParticles('coin', 24);
+          await showThemedModal({ theme: 'toll_gain', title: '🎉 통행료 징수!', badge: '🤑', bigNum: `+${actual}만`, bodyHtml: `<p style="text-align:center;"><b>${payer.name}</b>이(가) <b>${reason}</b>으로 지불했습니다!<br/>현재 잔액: <b>${receiver.cash}만</b></p>`, actor: receiver });
+        }
+      }
+
+      async function liquidateForPayment(player, needed, reason) {
+        const owned = game.tiles.filter(t => t.ownerId === player.id);
+        if (!owned.length || player.cash + owned.reduce((s, t) => s + calcRefund(t), 0) < needed) return false;
+        if (!player.isHuman) {
+          for (const t of owned) {
+            if (player.cash >= needed) break;
+            player.cash += calcRefund(t); t.ownerId = null; t.level = 0; t.festival = false;
+          }
+          return player.cash >= needed;
+        }
+
+        let selectedIds = new Set(), bankruptConfirm = false;
+        return new Promise(resolve => {
+          const renderLiq = () => {
+            const sumRefund = owned.filter(t => selectedIds.has(t.id)).reduce((s, t) => s + calcRefund(t), 0);
+            const afterCash = player.cash + sumRefund;
+            const body = document.getElementById('modalBody');
+            body.innerHTML = `
+              <div style="font-size:13px;margin-bottom:8px;">
+                사유: <b>${reason}</b> · 필요: <b>${needed}만</b> · 현재: <b>${player.cash}만</b><br/>
+                선택 매각: <b style="color:var(--gold);">+${sumRefund}만</b> → 결제 후: <b style="color:${afterCash >= needed ? '#4ade80' : '#f87171'};">${afterCash - needed}만</b>
+              </div>
+              ${owned.map(t => `<label class="liq-item"><span><input type="checkbox" data-liq="${t.id}" ${selectedIds.has(t.id) ? 'checked' : ''} /> <b>${t.name}</b> (${LEVEL_NAMES[t.level]})${hasContinentMonopoly(player.id, t.continent) ? '<span class="chip danger" style="margin-left:4px;">⚠️ 독점해제</span>' : ''}</span><span style="color:var(--gold);font-weight:800;">+${calcRefund(t)}만</span></label>`).join('')}
+            `;
+            body.querySelectorAll('[data-liq]').forEach(cb => cb.addEventListener('change', () => { const id = Number(cb.dataset.liq); cb.checked ? selectedIds.add(id) : selectedIds.delete(id); renderLiq(); }));
+            const cBtn = document.getElementById('liqConfirmBtn');
+            if (cBtn) cBtn.disabled = afterCash < needed;
+          };
+          modalResolve = () => resolve(false);
+          clearModalTheme();
+          document.getElementById('modalTitle').textContent = '🏷️ 매각할 부지 선택 (70% 환급)';
+          document.getElementById('modalActions').innerHTML = `<button type="button" class="btn-action danger" id="liqBankruptBtn">파산 선언</button><button type="button" class="btn-action gold" id="liqConfirmBtn">매각 후 결제</button>`;
+          openModalBackdrop(); renderLiq();
+          document.getElementById('liqConfirmBtn').addEventListener('click', () => {
+            owned.filter(t => selectedIds.has(t.id)).forEach(t => { player.cash += calcRefund(t); t.ownerId = null; t.level = 0; t.festival = false; });
+            const b = document.getElementById('modalBackdrop');
+            if (b) { b.classList.remove('open'); b.style.display = 'none'; b.style.pointerEvents = 'none'; }
+            modalResolve = null; resolve(player.cash >= needed);
+          });
+          document.getElementById('liqBankruptBtn').addEventListener('click', e => {
+            if (!bankruptConfirm) { bankruptConfirm = true; e.target.textContent = '정말 파산하기 (확인)'; toast('한 번 더 누르면 파산이 확정됩니다.'); return; }
+            const b = document.getElementById('modalBackdrop');
+            if (b) { b.classList.remove('open'); b.style.display = 'none'; b.style.pointerEvents = 'none'; }
+            modalResolve = null; resolve(false);
+          });
+        });
+      }
+
+      function advanceTurn() {
+        const alive = game.players.filter(p => !p.bankrupt);
+        if (alive.length <= 1) { checkVictory(); return; }
+        let next = (game.turnIdx + 1) % game.players.length, guard = 0;
+        while (game.players[next].bankrupt && guard < game.players.length) { next = (next + 1) % game.players.length; guard++; }
+        if (next <= game.turnIdx) game.turn += 1;
+        game.turnIdx = next;
+      }
+
+      function checkVictory() {
+        const alive = game.players.filter(p => !p.bankrupt);
+        if (alive.length > 1 && game.turn < (game.maxRounds || 40)) return;
+        const ranked = [...game.players].sort((a, b) => (a.bankrupt !== b.bankrupt ? (a.bankrupt ? 1 : -1) : getNetWorth(b) - getNetWorth(a)));
+        const winner = ranked[0];
+        game.finished = true;
+
+        if (!game.countedInStats) {
+          game.countedInStats = true;
+          careerStats.totalTurns += game.turn;
+          if (winner.isHuman) careerStats.wins += 1;
+          if (careerStats.byPlayer && careerStats.byPlayer[winner.name]) {
+            careerStats.byPlayer[winner.name].wins += 1;
+          }
+          careerStats.recentMatches.unshift({ date: new Date().toLocaleDateString('ko-KR'), winner: winner.name, turns: game.turn, worth: winner.bankrupt ? 0 : getNetWorth(winner), count: game.players.length });
+          if (careerStats.recentMatches.length > 20) careerStats.recentMatches.pop();
+          saveStats();
+        }
+        saveGame(false); syncContinueButtons();
+        SoundEngine.play('victory'); burstParticles('confetti', 55);
+
+        const rows = ranked.map((p, i) => `<div class="history-item"><b>${i + 1}위 ${p.name}</b><span>${p.bankrupt ? '파산' : `${getNetWorth(p).toLocaleString()}만`}</span></div>`).join('');
+        showThemedModal({
+          theme: 'victory', title: `🏆 ${winner.name} 최종 우승!`, badge: '🏆',
+          bigNum: `${winner.bankrupt ? '0만' : getNetWorth(winner).toLocaleString() + '만'}`,
+          bodyHtml: `<div style="display:grid;gap:6px;">${rows}</div><p style="font-size:11.5px;color:var(--muted);margin-top:8px;text-align:center;">경기가 종료되어 이어하기가 비활성화되었습니다.</p>`,
+          actor: winner,
+          buttons: [
+            { label: '📊 통계보기', value: 'stats' },
+            { label: '🔄 새 게임 시작', cls: 'gold', value: 'new' },
+            { label: '🚪 종료하기', cls: 'danger', value: 'exit' },
+            { label: '🏠 나가기(메인)', value: 'main' }
+          ]
+        }).then(choice => {
+          if (choice === 'stats') openStatsModal('overview');
+          else if (choice === 'new') openSetupModal();
+          else if (choice === 'exit' || choice === 'main') goMainScreen();
+        });
+      }
+
+      // ================= MODALS: SETTINGS, MULTIPLIER, GOLDEN KEYS, STATS, EXIT =================
+      function openSettingsModal() {
+        clearModalTheme();
+        document.getElementById('modalTitle').textContent = '⚙️ 게임 & 사운드 설정';
+        document.getElementById('modalBody').innerHTML = `
+          <div style="display:grid;gap:12px;font-size:13.5px;">
+            <label style="display:flex;justify-content:space-between;align-items:center;"><span>🎵 배경음악 (BGM)</span><input type="checkbox" id="setBgm" ${settings.bgm ? 'checked' : ''} /></label>
+            <div style="display:grid;gap:4px;">
+              <label for="setBgmTrack" style="font-weight:700;color:var(--gold);">🎼 BGM 트랙 선택 (3종 폴리포닉)</label>
+              <select id="setBgmTrack" class="settings-select">
+                ${Object.entries(BGM_TRACKS).map(([k, v]) => `<option value="${k}" ${settings.bgmTrack === k ? 'selected' : ''}>${v.name}</option>`).join('')}
+              </select>
+            </div>
+            <div style="display:grid;gap:4px;">
+              <div style="display:flex;justify-content:space-between;"><span>🔉 BGM 볼륨</span><b id="bgmVolVal">${settings.bgmVol}%</b></div>
+              <input type="range" id="setBgmVol" min="0" max="100" value="${settings.bgmVol}" />
+            </div>
+            <label style="display:flex;justify-content:space-between;align-items:center;"><span>🔊 효과음 (SFX)</span><input type="checkbox" id="setSfx" ${settings.sfx ? 'checked' : ''} /></label>
+            <div style="display:grid;gap:4px;">
+              <div style="display:flex;justify-content:space-between;"><span>🔊 SFX 볼륨</span><b id="sfxVolVal">${settings.sfxVol}%</b></div>
+              <input type="range" id="setSfxVol" min="0" max="100" value="${settings.sfxVol}" />
+            </div>
+            <div><div style="margin-bottom:6px;font-weight:700;">⚡ 진행 속도</div><div class="speed-bar" id="modalSpeedBar"></div></div>
+          </div>
+        `;
+        document.getElementById('modalActions').innerHTML = `<button type="button" class="btn-action gold" id="closeSettingsBtn">닫기</button>`;
+        const bar = document.getElementById('modalSpeedBar');
+        SPEEDS.forEach(s => {
+          const btn = document.createElement('button');
+          btn.type = 'button'; btn.className = `btn-mini ${settings.speedMult === s.mult ? 'active' : ''}`; btn.textContent = s.label;
+          btn.addEventListener('click', () => { settings.speedMult = s.mult; saveSettings(); openSettingsModal(); if (game) renderAll(); });
+          bar.appendChild(btn);
+        });
+        document.getElementById('setBgm').addEventListener('change', e => { settings.bgm = e.target.checked; saveSettings(); SoundEngine.applyVolumes(); settings.bgm ? SoundEngine.startBgm() : SoundEngine.stopBgm(); syncAudioButtons(); });
+        document.getElementById('setBgmTrack').addEventListener('change', e => { settings.bgmTrack = e.target.value; saveSettings(); SoundEngine.ensure(); if (settings.bgm) SoundEngine.startBgm(); syncAudioButtons(); toast('BGM 트랙이 변경되었습니다!'); });
+        document.getElementById('setBgmVol').addEventListener('input', e => { settings.bgmVol = Number(e.target.value); document.getElementById('bgmVolVal').textContent = `${settings.bgmVol}%`; saveSettings(); SoundEngine.applyVolumes(); });
+        document.getElementById('setSfx').addEventListener('change', e => { settings.sfx = e.target.checked; saveSettings(); SoundEngine.applyVolumes(); syncAudioButtons(); });
+        document.getElementById('setSfxVol').addEventListener('input', e => { settings.sfxVol = Number(e.target.value); document.getElementById('sfxVolVal').textContent = `${settings.sfxVol}%`; saveSettings(); SoundEngine.applyVolumes(); SoundEngine.play('buy'); });
+        document.getElementById('closeSettingsBtn').addEventListener('click', closeModal);
+        openModalBackdrop();
+      }
+
+      function openMultiplierModal() {
+        clearModalTheme();
+        const cities = TILES.filter(t => t.kind === 'city' || t.kind === 'resort');
+        const activeTiles = game ? game.tiles : TILES;
+        const ownerId = (game && game.players[0]) ? game.players[0].id : 'p0';
+
+        const REGIONS_8 = [
+          { name: '동아시아', color: '#ef4444', cities: ['타이베이', '베이징', '도쿄'] },
+          { name: '중동·동남아', color: '#f97316', cities: ['마닐라', '싱가포르', '카이로', '이스탄불'] },
+          { name: '북유럽', color: '#06b6d4', cities: ['아테네', '코펜하겐', '스톡홀름'] },
+          { name: '서·중부유럽', color: '#3b82f6', cities: ['베른', '베를린', '오타와'] },
+          { name: '남아메리카', color: '#ec4899', cities: ['부에노스', '상파울루'] },
+          { name: '오세아니아·이베리아', color: '#14b8a6', cities: ['시드니', '리스본', '마드리드'] },
+          { name: '영미·서유럽', color: '#8b5cf6', cities: ['파리', '로마', '런던'] },
+          { name: '로열 캐피탈', color: '#eab308', cities: ['뉴욕', '서울'] }
+        ];
+        const RESORTS = ['제주도', '발리', '부산', '하와이'];
+
+        const getRegionStatus = names => {
+          const matched = names.map(nm => activeTiles.find(t => t.name === nm)).filter(Boolean);
+          const owners = [...new Set(matched.map(t => t.ownerId).filter(Boolean))];
+          if (matched.length > 0 && owners.length === 1 && matched.every(t => t.ownerId === owners[0])) {
+            const who = game?.players.find(p => p.id === owners[0]);
+            return { mono: true, label: `독점 (${who ? who.short : '소유'})` };
+          }
+          const myCnt = matched.filter(t => t.ownerId === ownerId).length;
+          return { mono: false, label: myCnt > 0 ? `미독점 (${myCnt}/${matched.length})` : '미독점' };
+        };
+
+        document.getElementById('modalTitle').textContent = '📊 배율표 & 독점 가이드';
+        document.getElementById('modalBody').innerHTML = `
+          <div class="gk-card" style="margin-bottom:10px;"><b style="color:var(--gold);">1. 건물 단계별 통행료 배율표</b><br/><code>기본통행료(매입가×0.35) × 단계배율 × 독점(2X) × 축제(2X)</code></div>
+          <table class="stat-table" style="margin-bottom:12px;"><thead><tr><th>단계</th><th>배율</th><th>타이베이(20만)</th><th>서울(55만)</th><th>서울 독점(2X)</th></tr></thead><tbody>${LEVEL_NAMES.map((nm, lv) => `<tr><td>${LEVEL_ICONS[lv]} ${nm}</td><td>${LEVEL_MULTS[lv]}x</td><td>${Math.round(calcBaseToll(20) * LEVEL_MULTS[lv])}만</td><td>${Math.round(calcBaseToll(55) * LEVEL_MULTS[lv])}만</td><td style="color:var(--gold);font-weight:800;">${Math.round(calcBaseToll(55) * LEVEL_MULTS[lv]) * 2}만</td></tr>`).join('')}</tbody></table>
+          <div style="font-weight:800;color:var(--gold);margin:10px 0 4px;">2. 실시간 통행료 시뮬레이터</div>
+          <div class="sim-box" style="margin-bottom:12px;">
+            <div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;">
+              <select id="simCity">${cities.map(c => `<option value="${c.id}">${c.name} (${c.price}만)</option>`).join('')}</select>
+              <select id="simLv">${LEVEL_NAMES.map((n, i) => `<option value="${i}">Lv.${i} ${n}</option>`).join('')}</select>
+              <select id="simResortCnt"><option value="1">휴양지 1곳(1x)</option><option value="2">휴양지 2곳(2x)</option><option value="3">휴양지 3곳(4x)</option><option value="4">휴양지 4곳(8x)</option></select>
+              <label><input type="checkbox" id="simMono" /> 대륙독점(2X)</label>
+              <label><input type="checkbox" id="simFest" /> 축제(2X)</label>
+            </div>
+            <div id="simResult" style="font-size:15px;font-weight:900;color:var(--gold);">예상 통행료: -</div>
+          </div>
+          <div style="font-weight:900;color:#fff;font-size:14px;margin:12px 0 6px;">3. 8대륙 독점(2X) &amp; 특별휴양지 4곳 연쇄 배율 (1x→2x→4x→8x)</div>
+          <div>${REGIONS_8.map(r => { const st = getRegionStatus(r.cities); return `<div class="liq-item" style="margin-bottom:5px;border-color:${st.mono ? 'rgba(250,204,21,0.75)' : 'rgba(255,255,255,0.12)'};"><div><b style="color:${r.color};">●</b> <b>${r.name}</b> <span style="color:var(--muted);font-size:11px;">(${r.cities.join('·')})</span></div><span class="chip ${st.mono ? 'gold' : ''}">${st.label}</span></div>`; }).join('')}
+          <div class="liq-item" style="background:rgba(14,116,144,0.22);border-color:rgba(56,189,248,0.65);"><div><b>🏝️ 특별휴양지</b> (${RESORTS.join('·')})</div><div style="font-size:11px;font-weight:800;color:#fde047;">1곳 1x · 2곳 2x · 3곳 4x · 4곳 8x</div></div></div>
+          <div style="font-weight:900;color:#fff;font-size:14px;margin:12px 0 6px;">4. 특수 규칙 &amp; 자산 정산표</div>
+          <div class="gk-card" style="margin-bottom:12px;line-height:1.65;">• <b>황금열쇠 출발지 경유 월급</b>: 무인도·세계여행·출발지·사회복지기금·서울 VIP 등 시계방향 이동 중 <b>출발지(0번)를 지나거나 도착하면 월급(+20만) 지급!</b> (뒤로 3칸 제외)<br/>• <b>무인도 탈출</b>: 탈출비 <b>${ISLAND_BAILOUT_FEE}만</b> 납부 즉시 탈출, 탈출권 사용, 더블 굴림, 또는 2턴 대기<br/>• <b>부지 매각 환급</b>: 총 투자금의 <b>70%</b> · <b>국세청/기부</b>: 15만 납부 (복지기금 적립)</div>
+          <div style="font-weight:900;color:#fff;font-size:14px;margin:12px 0 6px;">5. 황금열쇠 12종 요약표</div>
+          <table class="stat-table"><thead><tr><th>카드</th><th>분류</th><th>효과</th></tr></thead><tbody>${GOLDEN_KEYS.map(k => `<tr><td>${k.icon} <b>${k.title}</b></td><td><span class="chip gold">${k.tag}</span></td><td style="color:var(--muted);">${k.desc}</td></tr>`).join('')}</tbody></table>
+        `;
+        document.getElementById('modalActions').innerHTML = `<button type="button" class="btn-action gold" id="closeMultBtn">닫기</button>`;
+        const updateSim = () => {
+          const c = cities.find(x => x.id === Number(document.getElementById('simCity').value)) || cities[0];
+          const lv = Number(document.getElementById('simLv').value), rc = Number(document.getElementById('simResortCnt').value);
+          const mono = document.getElementById('simMono').checked ? 2 : 1, fest = document.getElementById('simFest').checked ? 2 : 1;
+          const val = c.kind === 'resort' ? Math.round(c.price * 0.4) * RESORT_CHAIN_MULTS[rc - 1] * fest : Math.round(calcBaseToll(c.price) * LEVEL_MULTS[lv]) * mono * fest;
+          document.getElementById('simResult').textContent = `예상 통행료: ${val.toLocaleString()}만`;
+        };
+        ['simCity', 'simLv', 'simResortCnt', 'simMono', 'simFest'].forEach(id => document.getElementById(id).addEventListener('change', updateSim));
+        updateSim();
+        document.getElementById('closeMultBtn').addEventListener('click', closeModal);
+        openModalBackdrop();
+      }
+
+      function openGoldenKeyModal() {
+        clearModalTheme();
+        document.getElementById('modalTitle').textContent = '🔑 황금열쇠 도감 (12종)';
+        document.getElementById('modalBody').innerHTML = `
+          <div class="gk-card" style="margin-bottom:10px;border-color:rgba(56,189,248,0.45);color:#bae6fd;">
+            ✨ <b>출발지 경유 월급 규칙:</b> 황금열쇠로 무인도·세계여행·서울·출발지·사회복지기금 등 <b>시계방향 이동</b> 중 출발지(0번)를 지나치면 <b>월급을 즉시 수령</b>합니다! (뒤로 3칸은 제외)
+          </div>
+          <div class="card-grid">${GOLDEN_KEYS.map(k => `<div class="gk-card"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;"><span style="font-size:20px;">${k.icon}</span><span class="chip gold">${k.tag}</span></div><div style="font-weight:800;margin-bottom:4px;">${k.title}</div><div style="color:var(--muted);line-height:1.4;">${k.desc}</div></div>`).join('')}</div>
+        `;
+        document.getElementById('modalActions').innerHTML = `<button type="button" class="btn-action gold" id="closeGkBtn">닫기</button>`;
+        document.getElementById('closeGkBtn').addEventListener('click', closeModal);
+        openModalBackdrop();
+      }
+
+      function openStatsModal(tab = 'overview') {
+        clearModalTheme();
+        document.getElementById('modalTitle').textContent = '🏆 플레이 통계 대시보드';
+        const winRate = careerStats.gamesPlayed ? Math.round((careerStats.wins / careerStats.gamesPlayed) * 100) : 0;
+        const avgTurns = careerStats.gamesPlayed ? Math.round(careerStats.totalTurns / careerStats.gamesPlayed) : 0;
+        const netProfit = careerStats.totalTollReceived - careerStats.totalTollPaid;
+        let content = '';
+        if (tab === 'overview') {
+          content = `<div class="menu-grid-2" style="margin-bottom:12px;"><div class="gk-card"><b>누적 경기 · 승률</b><div style="font-size:19px;color:var(--gold);">${careerStats.gamesPlayed}판 (${winRate}%)</div><div class="bar-track"><div class="bar-fill" style="width:${winRate}%"></div></div></div><div class="gk-card"><b>누적 승리 · 평균 라운드</b><div style="font-size:19px;color:#4ade80;">${careerStats.wins}승 · ${avgTurns}R</div></div><div class="gk-card"><b>누적 징수 / 지불</b><div style="font-size:14px;"><span style="color:#38bdf8;">+${careerStats.totalTollReceived}만</span> / <span style="color:#f87171;">-${careerStats.totalTollPaid}만</span></div></div><div class="gk-card"><b>통행료 순수익</b><div style="font-size:19px;color:${netProfit >= 0 ? '#4ade80' : '#f87171'};">${netProfit >= 0 ? '+' : ''}${netProfit}만</div></div></div>`;
+        } else if (tab === 'players') {
+          const rows = Object.values(careerStats.byPlayer || {}).sort((a, b) => (b.wins - a.wins) || (b.games - a.games));
+          content = rows.length
+            ? `<table class="stat-table"><thead><tr><th>플레이어</th><th>출전</th><th>우승</th><th>징수</th><th>지불</th></tr></thead><tbody>${rows.map(st => `<tr><td><span style="display:inline-block;width:9px;height:9px;border-radius:50%;background:${st.color || '#38bdf8'};margin-right:6px;"></span><b>${st.name}</b></td><td>${st.games}</td><td>${st.wins}</td><td style="color:#4ade80;">+${st.tollRecv}</td><td style="color:#f87171;">-${st.tollPaid}</td></tr>`).join('')}</tbody></table>`
+            : '<p style="color:var(--muted);font-size:12.5px;">플레이어별 전적 데이터가 아직 없습니다.</p>';
+        } else if (tab === 'cities') {
+          const top = Object.entries(careerStats.cityTolls || {}).sort((a, b) => b[1] - a[1]).slice(0, 10);
+          content = `<div style="font-weight:800;color:var(--gold);margin-bottom:6px;">🔥 최고 수익 도시 TOP 10</div><div class="history-list" style="max-height:260px;">${top.length ? top.map(([nm, amt], i) => `<div class="history-item"><span>${i + 1}. 🏙️ ${nm}</span><b style="color:var(--gold);">+${amt}만</b></div>`).join('') : '<p style="color:var(--muted);font-size:12px;">데이터가 없습니다.</p>'}</div>`;
+        } else {
+          const rec = (careerStats.recentMatches || []).slice(0, 10);
+          content = `<div class="history-list" style="max-height:220px;margin-bottom:10px;">${rec.length ? rec.map(m => `<div class="history-item"><span>${m.date} · 🏆 ${m.winner} (${m.count}인)</span><b>${m.turns}R · ${m.worth}만</b></div>`).join('') : '<p style="color:var(--muted);font-size:12px;">최근 경기 기록이 없습니다.</p>'}</div><button type="button" class="btn-mini danger" id="resetStatsBtn">🗑️ 통계 초기화</button>`;
+        }
+
+        document.getElementById('modalBody').innerHTML = `<div class="tabs"><button type="button" class="tab-btn ${tab === 'overview' ? 'active' : ''}" data-tab="overview">종합 전적</button><button type="button" class="tab-btn ${tab === 'players' ? 'active' : ''}" data-tab="players">플레이어별</button><button type="button" class="tab-btn ${tab === 'cities' ? 'active' : ''}" data-tab="cities">도시 수익</button><button type="button" class="tab-btn ${tab === 'recent' ? 'active' : ''}" data-tab="recent">최근 경기</button></div>${content}`;
+        document.getElementById('modalActions').innerHTML = `<button type="button" class="btn-action gold" id="closeStatsBtn">닫기</button>`;
+        document.querySelectorAll('[data-tab]').forEach(b => b.addEventListener('click', () => openStatsModal(b.dataset.tab)));
+        const resetBtn = document.getElementById('resetStatsBtn');
+        if (resetBtn) {
+          let step = false;
+          resetBtn.addEventListener('click', () => {
+            if (!step) { step = true; resetBtn.textContent = '정말 초기화할까요? (클릭)'; return; }
+            careerStats = { gamesPlayed: 0, wins: 0, totalTurns: 0, totalTollPaid: 0, totalTollReceived: 0, byPlayer: {}, cityTolls: {}, recentMatches: [] };
+            saveStats(); toast('통계가 초기화되었습니다.'); openStatsModal('overview');
+          });
+        }
+        document.getElementById('closeStatsBtn').addEventListener('click', closeModal);
+        openModalBackdrop();
+      }
+
+      function openExitModal() {
+        const canSave = Boolean(game && !game.finished);
+        clearModalTheme();
+        document.getElementById('modalTitle').textContent = '🚪 게임 종료';
+        document.getElementById('modalBody').innerHTML = `<p style="font-size:13.5px;">메인 화면으로 돌아가시겠습니까?</p><label style="display:flex;align-items:center;gap:8px;font-size:13px;color:var(--muted);"><input type="checkbox" id="exitAutoSave" ${canSave ? 'checked' : ''} ${canSave ? '' : 'disabled'} /><span>현재 진행 상황 자동 저장 ${canSave ? '' : '(종료된 경기)'}</span></label>`;
+        document.getElementById('modalActions').innerHTML = `<button type="button" class="btn-action" id="cancelExitBtn">취소</button><button type="button" class="btn-action gold" id="confirmExitBtn">메인으로 나가기</button>`;
+        document.getElementById('cancelExitBtn').addEventListener('click', closeModal);
+        document.getElementById('confirmExitBtn').addEventListener('click', () => {
+          const chk = document.getElementById('exitAutoSave');
+          if (chk && chk.checked && canSave) saveGame(true);
+          closeModal(); goMainScreen();
+        });
+        openModalBackdrop();
+      }
+
+      // ================= RENDERING =================
+      function renderAll() {
+        if (!game) return;
+        try {
+          renderBoard(); renderDice(); renderSpeedBar(); renderPlayers();
+          renderHoldingsInspector(); renderInspector(); renderLogs(); syncTopChips(); syncContinueButtons();
+        } catch (err) { console.error('renderAll error:', err); }
+      }
+
+      function syncTopChips() {
+        const p = game.players[game.turnIdx];
+        const human = game.players[0];
+        document.getElementById('turnChip').textContent = `${game.turn}/${game.maxRounds || 40}R`;
+        document.getElementById('cashChip').textContent = `현금 ${human ? human.cash : 0}만`;
+        document.getElementById('topSpeedBtn').textContent = `⚡ ${settings.speedMult}x`;
+        document.getElementById('hubTurnOwner').textContent = `${p ? p.name : ''} 차례`;
+        document.getElementById('hubFund').textContent = `복지기금 ${game.fund}만`;
+        document.getElementById('hubMsg').textContent = game.logs[0] || '주사위를 던지세요!';
+        const rollBtn = document.getElementById('rollBtn');
+        rollBtn.disabled = !Boolean(p && p.isHuman && !p.bankrupt && !game.finished && !isBusy);
+        rollBtn.textContent = p && p.worldPass ? '✨ 세계여행 목적지 선택' : '🎲 주사위 던지기';
+      }
+
+      function renderDice() {
+        const pipsMap = { 1: [[32,32]], 2: [[20,20],[44,44]], 3: [[18,18],[32,32],[46,46]], 4: [[20,20],[44,20],[20,44],[44,44]], 5: [[20,20],[44,20],[32,32],[20,44],[44,44]], 6: [[20,18],[44,18],[20,32],[44,32],[20,46],[44,46]] };
+        [0, 1].forEach(i => {
+          const val = game.dice[i] || 1;
+          document.getElementById(`die${i + 1}`).innerHTML = `<svg viewBox="0 0 64 64">${(pipsMap[val] || pipsMap[1]).map(([x, y]) => `<circle cx="${x}" cy="${y}" r="5.6" fill="${val === 1 || val === 4 ? '#ef4444' : '#0f172a'}"/>`).join('')}</svg>`;
+        });
+      }
+
+      function renderBoard(hoppingPlayerId = null) {
+        const frame = document.getElementById('boardFrame');
+        if (!frame || !game) return;
+        const hub = document.getElementById('centerHub'), fxLayer = document.getElementById('boardFxLayer');
+        frame.querySelectorAll('.tile').forEach(n => n.remove());
+        if (hub && hub.parentElement !== frame) frame.appendChild(hub);
+        if (fxLayer && fxLayer.parentElement !== frame) frame.appendChild(fxLayer);
+
+        const activePlayer = game.players[game.turnIdx];
+        const humanPlayer = game.players.find(p => p.isHuman && !p.bankrupt);
+        frame.classList.toggle('world-travel-active', Boolean(awaitingFlightClick));
+
+        game.tiles.forEach(t => {
+          const coord = getGridCoord(t.id);
+          const owner = game.players.find(p => p.id === t.ownerId);
+          const isHumanHere = Boolean(humanPlayer && humanPlayer.pos === t.id);
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = `tile ${t.kind === 'corner' ? 'corner' : ''} ${owner ? 'owned' : ''} ${selectedTileId === t.id ? 'selected' : ''} ${activePlayer && activePlayer.pos === t.id ? 'current-pos' : ''} ${isHumanHere ? 'human-here' : ''} ${awaitingFlightClick && activePlayer && activePlayer.pos !== t.id ? 'fly-target' : ''}`;
+          btn.style.gridRow = String(coord.row); btn.style.gridColumn = String(coord.col);
+          if (owner) { btn.style.borderColor = owner.color; btn.style.setProperty('--owner-color', owner.color); }
+
+          const bandColor = CONTINENTS[t.continent]?.color || 'transparent';
+          const lvIcon = LEVEL_ICONS[t.level] || '';
+          const ownerLabel = owner ? (owner.isHuman ? `ME·${owner.short}` : owner.short) : '';
+
+          btn.innerHTML = `
+            ${isHumanHere ? `<div class="here-marker"><span class="here-bubble">HERE</span><span class="here-arrow"></span></div>` : ''}
+            <div class="tile-inner-clip" style="${owner ? `box-shadow: inset 0 0 12px ${owner.color}66;` : ''}">
+              <div class="tile-bg-art">${getTileIllustrationSVG(t)}</div>
+              <div class="tile-vignette"></div>
+              <div class="tile-band" style="background:${bandColor};"></div>
+              <div class="tile-name">${t.name}</div>
+              <div class="tile-lv">${lvIcon}${t.festival ? '🎉2X' : ''}</div>
+              <div class="tile-price">${t.price ? `${t.price}만` : (t.sub || '')}</div>
+              ${owner ? `<div class="tile-owner-tag ${owner.isHuman ? 'is-human' : ''}" style="background:${owner.color};">${ownerLabel}</div>` : ''}
+            </div>
+          `;
+
+          const here = game.players.filter(p => !p.bankrupt && p.pos === t.id);
+          if (here.length) {
+            const layer = document.createElement('div');
+            layer.className = 'tokens-layer';
+            here.forEach(p => {
+              const wrap = document.createElement('div');
+              wrap.className = `token-wrap ${activePlayer && p.id === activePlayer.id ? 'active-piece' : ''} ${p.id === hoppingPlayerId ? 'hop' : ''}`;
+              wrap.innerHTML = renderAnimalChessSvg(p.piece, p.color, 21);
+              layer.appendChild(wrap);
+            });
+            btn.appendChild(layer);
+          }
+
+          btn.addEventListener('click', () => {
+            if (awaitingFlightClick && flightResolve && activePlayer && t.id !== activePlayer.pos) {
+              flightResolve(t.id); return;
+            }
+            selectedTileId = t.id;
+            renderBoard(); renderInspector();
+            document.getElementById('selectedTilePanel')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+          });
+          frame.appendChild(btn);
+        });
+      }
+
+      function renderSpeedBar() {
+        const box = document.getElementById('speedButtons');
+        box.innerHTML = '<span style="font-size:11px;color:var(--muted);font-weight:800;margin-right:2px;">⚡속도</span>';
+        SPEEDS.forEach(s => {
+          const b = document.createElement('button');
+          b.type = 'button'; b.className = `btn-mini ${settings.speedMult === s.mult ? 'active' : ''}`; b.textContent = s.label;
+          b.addEventListener('click', () => { settings.speedMult = s.mult; saveSettings(); renderAll(); });
+          box.appendChild(b);
+        });
+      }
+
+      function renderPlayers() {
+        const alive = game.players.filter(p => !p.bankrupt).length;
+        document.getElementById('aliveCountChip').textContent = `생존 ${alive}명`;
+        const grid = document.getElementById('playersGrid');
+        grid.innerHTML = game.players.map((p, idx) => {
+          const ownedCount = game.tiles.filter(t => t.ownerId === p.id).length;
+          return `
+            <button type="button" class="p-row-card ${inspectedPlayerId === p.id ? 'selected' : ''} ${p.bankrupt ? 'bankrupt' : ''}" data-inspect-player="${p.id}">
+              <div class="p-row-left">
+                ${renderAnimalChessSvg(p.piece, p.color, 32)}
+                <div class="p-row-meta">
+                  <div class="p-row-badges">
+                    <b class="p-row-name">${p.name}</b>
+                    ${idx === game.turnIdx ? '<span class="chip gold" style="padding:1px 5px;font-size:9.5px;flex-shrink:0;">차례</span>' : ''}
+                    ${p.jailTurns > 0 ? `<span class="chip danger" style="padding:1px 5px;font-size:9.5px;flex-shrink:0;">🏝️${p.jailTurns}턴</span>` : ''}
+                    ${p.worldPass ? '<span class="chip gold" style="padding:1px 5px;font-size:9.5px;flex-shrink:0;">✈️비행</span>' : ''}
+                    ${p.angelCard > 0 ? `<span class="chip ok" style="padding:1px 5px;font-size:9.5px;flex-shrink:0;">👼${p.angelCard}</span>` : ''}
+                    ${p.escapeCard > 0 ? `<span class="chip ok" style="padding:1px 5px;font-size:9.5px;flex-shrink:0;">🗝️${p.escapeCard}</span>` : ''}
+                  </div>
+                  <div style="font-size:13.5px;color:#4ade80;font-weight:900;margin-top:2px;">${p.bankrupt ? '파산' : `${p.cash}만`}</div>
+                </div>
+              </div>
+              <div class="p-row-right">
+                <div style="font-size:13px;font-weight:800;color:var(--gold);white-space:nowrap;">부지 ${ownedCount}곳</div>
+                <div class="p-row-loc">${game.tiles[p.pos].name}</div>
+              </div>
+            </button>
+          `;
+        }).join('');
+        grid.querySelectorAll('[data-inspect-player]').forEach(btn => btn.addEventListener('click', () => {
+          inspectedPlayerId = btn.dataset.inspectPlayer;
+          renderPlayers(); renderHoldingsInspector();
+          document.getElementById('holdingsInspector')?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        }));
+      }
+
+      function renderHoldingsInspector() {
+        const box = document.getElementById('holdingsInspector');
+        if (!box || !game) return;
+        const p = game.players.find(x => x.id === inspectedPlayerId);
+        if (!p) { box.style.display = 'none'; return; }
+        box.style.display = 'grid';
+        const ownedTiles = game.tiles.filter(t => t.ownerId === p.id);
+        const monoNames = Object.entries(CONTINENTS).filter(([k]) => k !== 'special' && k !== 'resort' && hasContinentMonopoly(p.id, k)).map(([, v]) => v.name);
+        const activePlayer = game.players[game.turnIdx];
+        const canManage = Boolean(activePlayer && activePlayer.isHuman && !activePlayer.bankrupt && !game.finished && !isBusy && p.isHuman);
+
+        box.innerHTML = `
+          <div class="holdings-head">
+            <div class="holdings-head-info">
+              ${renderAnimalChessSvg(p.piece, p.color, 34)}
+              <div class="holdings-head-text">
+                <div class="holdings-head-title">${p.name} 보유 현황</div>
+                <div class="holdings-head-sub">현금 ${p.cash}만 · 순자산 ${getNetWorth(p)}만 · 부지 ${ownedTiles.length}곳</div>
+              </div>
+            </div>
+            <button type="button" class="btn-close-pill" id="closeHoldingsBtn">닫기 ✕</button>
+          </div>
+          <div style="font-size:12px;color:#cbd5e1;overflow-wrap:anywhere;">${monoNames.length ? `👑 독점 대륙: <b style="color:var(--gold);">${monoNames.join(', ')}</b>` : '독점 대륙 없음'}</div>
+          <div style="display:grid;gap:8px;min-width:0;">
+            ${ownedTiles.length ? ownedTiles.map(t => {
+              const upCost = Math.round(t.price * 0.5), refund = calcRefund(t), toll = calcToll(t);
+              const isMax = t.kind === 'resort' || t.level >= 4;
+              const canUp = canManage && !isMax && p.cash >= upCost;
+              return `
+                <div class="prop-card-ref">
+                  <div class="prop-card-top">
+                    <div class="prop-card-left">
+                      <span style="font-size:19px;flex-shrink:0;">${t.icon || '🏙️'}</span>
+                      <div style="min-width:0;flex:1 1 auto;">
+                        <div class="prop-card-title">${t.name} · ${t.kind === 'resort' ? '휴양지' : LEVEL_NAMES[t.level]}</div>
+                        <div class="prop-card-sub">통행료 ${toll}만${hasContinentMonopoly(p.id, t.continent) ? ' · 👑독점2X' : ''}${t.festival ? ' · 🎉축제2X' : ''}</div>
+                      </div>
+                    </div>
+                    <div class="prop-card-price">${refund}만</div>
+                  </div>
+                  <div class="prop-card-actions">
+                    <button type="button" class="btn-ref-loc" data-prop-loc="${t.id}">📍 위치</button>
+                    ${p.isHuman ? `
+                      <button type="button" class="btn-ref-upgrade" data-prop-up="${t.id}" ${canUp ? '' : 'disabled'}>${isMax ? '최고단계' : `🏗️ 강화(${upCost}만)`}</button>
+                      <button type="button" class="btn-ref-sell" data-prop-sell="${t.id}" ${canManage ? '' : 'disabled'}>🏷️ 매각(70%)</button>
+                    ` : ''}
+                  </div>
+                </div>
+              `;
+            }).join('') : `<div style="text-align:center;padding:12px;color:var(--muted);font-size:13px;">보유 중인 부지가 없습니다.</div>`}
+          </div>
+        `;
+        box.querySelector('#closeHoldingsBtn')?.addEventListener('click', () => { inspectedPlayerId = null; renderPlayers(); box.style.display = 'none'; });
+        box.querySelectorAll('[data-prop-loc]').forEach(btn => btn.addEventListener('click', () => {
+          selectedTileId = Number(btn.dataset.propLoc); renderBoard(); renderInspector();
+          document.getElementById('boardViewport')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }));
+        box.querySelectorAll('[data-prop-up]').forEach(btn => btn.addEventListener('click', () => {
+          const tid = Number(btn.dataset.propUp), t = game.tiles[tid], cost = Math.round(t.price * 0.5);
+          if (!canManage || t.level >= 4 || p.cash < cost) return;
+          p.cash -= cost; t.level += 1;
+          SoundEngine.play(t.level === 4 ? 'landmark' : 'upgrade'); spawnShockwave(t.id, 'cyan');
+          addLog(`🏗️ ${p.name} ${t.name} ${LEVEL_NAMES[t.level]} 강화 (-${cost}만)`);
+          saveGame(false); renderAll();
+        }));
+        box.querySelectorAll('[data-prop-sell]').forEach(btn => btn.addEventListener('click', async () => {
+          const tid = Number(btn.dataset.propSell), t = game.tiles[tid], ref = calcRefund(t);
+          const breaks = hasContinentMonopoly(p.id, t.continent);
+          const ok = await showThemedModal({
+            theme: 'toll_pay', title: `🏷️ ${t.name} 매각 확인`, badge: '🏷️', bigNum: `+${ref}만`,
+            bodyHtml: `<p style="text-align:center;"><b>${t.fullName}</b>을(를) 70% 환급가 <b>+${ref}만</b>에 매각할까요?</p>${breaks ? '<div style="text-align:center;margin-top:6px;"><span class="chip danger">⚠️ 대륙 독점 2X가 해제됩니다!</span></div>' : ''}`,
+            actor: p, buttons: [{ label: '취소', value: false }, { label: `매각 (+${ref}만)`, cls: 'danger', value: true }]
+          });
+          if (!ok) return;
+          p.cash += ref; t.ownerId = null; t.level = 0; t.festival = false;
+          SoundEngine.play('tollGain'); addLog(`🏷️ ${p.name} ${t.name} 매각 (+${ref}만)`);
+          saveGame(false); renderAll();
+        }));
+      }
+
+      function renderInspector() {
+        const t = game.tiles[selectedTileId] || game.tiles[0];
+        const owner = game.players.find(p => p.id === t.ownerId);
+        document.getElementById('selectedTileBadge').textContent = `#${t.id} ${CONTINENTS[t.continent]?.name || '특수'}`;
+        document.getElementById('selectedTileArt').innerHTML = getTileIllustrationSVG(t);
+        document.getElementById('selectedTileBody').innerHTML = `
+          <div><b>${t.fullName}</b> ${t.price ? `· 매입 ${t.price}만 · ${LEVEL_NAMES[t.level]} · 통행료 <b style="color:var(--gold);">${calcToll(t)}만</b>` : ''}</div>
+          <div style="color:var(--muted);">소유주: ${owner ? `<b style="color:${owner.color};">${owner.name}</b>` : '없음'}${hasContinentMonopoly(t.ownerId, t.continent) ? ' · 👑 독점 2X' : ''}${t.festival ? ' · 🎉 축제 2X' : ''}</div>
+        `;
+        const actBox = document.getElementById('selectedTileActions');
+        const human = game.players[0];
+        const parts = [];
+        if (human && !human.bankrupt && !game.finished && t.ownerId === human.id && t.kind === 'city' && t.level < 4) {
+          const cost = Math.round(t.price * 0.5);
+          const canUp = human.cash >= cost && !isBusy;
+          parts.push(`<button type="button" class="btn-mini active" id="manualUpBtn" ${canUp ? '' : 'disabled'}>🏗️ 수동 강화 (${LEVEL_NAMES[t.level + 1]} · -${cost}만)</button>`);
+          if (human.cash < cost) parts.push(`<span class="chip danger">잔액 부족 (${cost - human.cash}만)</span>`);
+        }
+        actBox.innerHTML = parts.join('');
+        document.getElementById('manualUpBtn')?.addEventListener('click', () => {
+          const cost = Math.round(t.price * 0.5);
+          if (human.cash < cost || isBusy) return;
+          human.cash -= cost; t.level += 1;
+          SoundEngine.play(t.level === 4 ? 'landmark' : 'upgrade'); spawnShockwave(t.id, 'cyan');
+          addLog(`${human.name} ${t.name} 수동 강화 (${LEVEL_NAMES[t.level]})`);
+          saveGame(false); renderAll();
+        });
+
+        const list = game.tollHistory.filter(h => h.tileId === t.id);
+        document.getElementById('tileTollHistory').innerHTML = list.length
+          ? list.map(h => `<div class="history-item"><span>${h.turn}R · ${h.payerName} → ${h.receiverName}</span><b>${h.amount}만</b></div>`).join('')
+          : `<div class="history-item"><span style="color:var(--muted);">통행료 지불 이력이 없습니다.</span></div>`;
+      }
+
+      function renderLogs() { document.getElementById('logBox').innerHTML = game.logs.map(l => `<div class="log-line">${l}</div>`).join(''); }
+
+      // ================= EVENT DELEGATION & SYNCHRONOUS BOOT =================
+      function dispatchAction(action) {
+        try {
+          switch (action) {
+            case 'open-setup':      return openSetupModal();
+            case 'continue-game':   return continueSavedGame();
+            case 'open-settings':   return openSettingsModal();
+            case 'open-multiplier': return openMultiplierModal();
+            case 'open-goldenkey':  return openGoldenKeyModal();
+            case 'open-stats':      return openStatsModal('overview');
+            case 'open-exit':       return openExitModal();
+            case 'go-main':         return goMainScreen();
+            case 'toggle-bgm':      return toggleBgm();
+            case 'toggle-sfx':      return toggleSfx();
+            case 'cycle-bgm':       return cycleBgmTrack();
+            case 'cycle-speed': {
+              const idx = SPEEDS.findIndex(s => s.mult === settings.speedMult);
+              settings.speedMult = SPEEDS[(idx + 1) % SPEEDS.length].mult;
+              saveSettings(); if (game) renderAll(); toast(`진행 속도: ${settings.speedMult}x`); return;
+            }
+            case 'save-game':       return saveGame(true);
+            case 'roll-dice':       return onRollButtonClick();
+            case 'close-modal':     return closeModal();
+            case 'clear-logs':      if (game) { game.logs = []; renderLogs(); } return;
+            case 'scroll-info':     document.getElementById('infoPanelsSection')?.scrollIntoView({ behavior: 'smooth', block: 'start' }); return;
+            case 'scroll-top':      document.getElementById('boardViewport')?.scrollIntoView({ behavior: 'smooth', block: 'start' }); return;
+          }
+        } catch (err) {
+          console.error('dispatchAction error:', err);
+          toast('동작 중 오류가 발생했습니다.');
+        }
+      }
+
+      let booted = false;
+      function initApp() {
+        if (booted) return;
+        booted = true;
+        try {
+          resizeFxCanvas();
+          window.addEventListener('resize', resizeFxCanvas);
+          const b = document.getElementById('modalBackdrop');
+          if (b) { b.classList.remove('open'); b.style.display = 'none'; b.style.pointerEvents = 'none'; }
+
+          document.addEventListener('click', e => {
+            const target = e.target.closest('[data-action]');
+            if (target) {
+              if (target.disabled) return;
+              dispatchAction(target.dataset.action);
+              return;
+            }
+            if (e.target && e.target.id === 'modalBackdrop' && !awaitingFlightClick) closeModal();
+          }, true);
+
+          document.addEventListener('keydown', e => {
+            if (e.key === 'Escape' && !awaitingFlightClick) closeModal();
+          });
+
+          syncAudioButtons();
+          syncContinueButtons();
+        } catch (err) { console.error('initApp error:', err); }
+      }
+
+      if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', initApp);
+      else initApp();
+    })();
+  </script>
+</body>
+</html>
